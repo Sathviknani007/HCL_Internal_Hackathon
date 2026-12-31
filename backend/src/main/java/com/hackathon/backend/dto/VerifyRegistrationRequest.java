@@ -8,10 +8,6 @@ public record VerifyRegistrationRequest(
         @Pattern(regexp = "^[bB][zZ]\\d{6}$", message = "User ID must be in the format BZXXXXXX")
         String userId,
 
-        @NotBlank(message = "Mobile OTP is required")
-        @Pattern(regexp = "^\\d{6}$", message = "Mobile OTP must be a 6-digit code")
-        String mobileOtp,
-
         @NotBlank(message = "Email OTP is required")
         @Pattern(regexp = "^\\d{6}$", message = "Email OTP must be a 6-digit code")
         String emailOtp

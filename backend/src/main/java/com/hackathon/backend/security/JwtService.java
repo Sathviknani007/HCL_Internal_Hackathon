@@ -21,7 +21,6 @@ import java.util.UUID;
 public class JwtService {
 
     public static final long PASSWORD_RESET_EXPIRATION_MS = 15 * 60 * 1000L;
-    public static final long LOGIN_OTP_TOKEN_EXPIRATION_MS = 5 * 60 * 1000L;
 
     private final JwtProperties jwtProperties;
     private final SecretKey signingKey;
@@ -77,28 +76,6 @@ public class JwtService {
 
     public String extractUserIdFromPasswordResetToken(String token) {
         return extractUserIdFromScopedToken(token, "password_reset", "Invalid or expired password reset token");
-    }
-
-    public String generateLoginOtpToken(User user) {
-        Instant now = Instant.now();
-        Instant expiry = now.plusMillis(LOGIN_OTP_TOKEN_EXPIRATION_MS);
-
-        return Jwts.builder()
-                .id(UUID.randomUUID().toString())
-                .issuer(jwtProperties.issuer())
-                .subject(user.getUserId())
-                .claims(Map.of(
-                        "uid", user.getId().toString(),
-                        "type", "login_otp"
-                ))
-                .issuedAt(Date.from(now))
-                .expiration(Date.from(expiry))
-                .signWith(signingKey, Jwts.SIG.HS256)
-                .compact();
-    }
-
-    public String extractUserIdFromLoginOtpToken(String token) {
-        return extractUserIdFromScopedToken(token, "login_otp", "Invalid or expired login OTP challenge token");
     }
 
     private String extractUserIdFromScopedToken(String token, String expectedType, String errorMessage) {

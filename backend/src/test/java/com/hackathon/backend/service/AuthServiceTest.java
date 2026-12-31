@@ -3,12 +3,10 @@ package com.hackathon.backend.service;
 import com.hackathon.backend.dto.AuthResponse;
 import com.hackathon.backend.dto.ForgotPasswordRequest;
 import com.hackathon.backend.dto.ForgotPasswordResponse;
-import com.hackathon.backend.dto.LoginChallengeResponse;
 import com.hackathon.backend.dto.LoginRequest;
 import com.hackathon.backend.dto.RegisterInitResponse;
 import com.hackathon.backend.dto.RegisterRequest;
 import com.hackathon.backend.dto.ResetPasswordRequest;
-import com.hackathon.backend.dto.VerifyLoginOtpRequest;
 import com.hackathon.backend.dto.VerifyRegistrationRequest;
 import com.hackathon.backend.entity.OtpPurpose;
 import com.hackathon.backend.entity.Role;
@@ -59,8 +57,6 @@ class AuthServiceTest {
     @Mock
     private OtpService otpService;
     @Mock
-    private SmsOtpService smsOtpService;
-    @Mock
     private EmailService emailService;
 
     private JwtService jwtService;
@@ -82,13 +78,12 @@ class AuthServiceTest {
                 jwtService,
                 refreshTokenService,
                 otpService,
-                smsOtpService,
                 emailService
         );
     }
 
     @Test
-    void registerShouldGenerateBZUserIdAndSendMobileAndEmailOtps() {
+    void registerShouldGenerateBZUserIdAndSendEmailOtp() {
         RegisterRequest request = new RegisterRequest(
                 "Aarav",
                 "Sharma",
@@ -109,8 +104,6 @@ class AuthServiceTest {
             u.setId(UUID.randomUUID());
             return u;
         });
-        when(otpService.generateOtp(any(User.class), eq(OtpPurpose.SIGNUP_MOBILE), anyLong()))
-                .thenReturn("111222");
         when(otpService.generateOtp(any(User.class), eq(OtpPurpose.SIGNUP_EMAIL), anyLong()))
                 .thenReturn("333444");
 
@@ -118,15 +111,12 @@ class AuthServiceTest {
 
         assertTrue(response.userId().matches("^BZ\\d{6}$"));
         assertEquals("aarav@example.com", response.email());
-        assertEquals("******3210", response.mobileNumber());
 
         ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
         verify(userRepository).save(userCaptor.capture());
         assertFalse(userCaptor.getValue().isEnabled());
-        assertFalse(userCaptor.getValue().isMobileVerified());
         assertFalse(userCaptor.getValue().isEmailVerified());
 
-        verify(smsOtpService).sendMobileOtp("9876543210", "111222", "SIGNUP_VERIFICATION");
         verify(emailService).sendRegistrationVerificationEmail("aarav@example.com", "Aarav", "333444");
     }
 
@@ -154,17 +144,15 @@ class AuthServiceTest {
         when(refreshTokenService.createRefreshToken(user)).thenReturn("refresh-token-value");
 
         AuthResponse response = authService.verifyRegistration(
-                new VerifyRegistrationRequest("bz123456", "111222", "333444")
+                new VerifyRegistrationRequest("bz123456", "333444")
         );
 
         assertTrue(user.isEnabled());
-        assertTrue(user.isMobileVerified());
         assertTrue(user.isEmailVerified());
         assertNotNull(response.accessToken());
         assertEquals("refresh-token-value", response.refreshToken());
         assertEquals("BZ123456", response.user().userId());
 
-        verify(otpService).verifyAndConsume(user, OtpPurpose.SIGNUP_MOBILE, "111222");
         verify(otpService).verifyAndConsume(user, OtpPurpose.SIGNUP_EMAIL, "333444");
         verify(emailService).sendAccountCreatedEmail("aarav@example.com", "Aarav", "BZ123456");
     }
@@ -186,7 +174,7 @@ class AuthServiceTest {
     }
 
     @Test
-    void loginAndVerifyOtpShouldSendMobileOtpAndIssueJwtTokens() {
+    void loginShouldAuthenticateWithBZUserIdAndIssueJwtTokens() {
         UUID id = UUID.randomUUID();
         User user = User.builder()
                 .userId("BZ123456")
@@ -199,7 +187,7 @@ class AuthServiceTest {
                 .email("aarav@example.com")
                 .passwordHash("encoded-hash")
                 .role(Role.ROLE_USER)
-                .mobileVerified(true)
+                .mobileVerified(false)
                 .emailVerified(true)
                 .enabled(true)
                 .build();
@@ -210,26 +198,14 @@ class AuthServiceTest {
 
         when(authenticationManager.authenticate(any())).thenReturn(auth);
         when(userRepository.findById(id)).thenReturn(Optional.of(user));
-        when(otpService.generateOtp(user, OtpPurpose.LOGIN_MOBILE, OtpService.LOGIN_OTP_EXPIRATION_MS))
-                .thenReturn("555666");
-        when(userRepository.findByUserIdIgnoreCase("BZ123456")).thenReturn(Optional.of(user));
         when(refreshTokenService.createRefreshToken(user)).thenReturn("refresh-token-value");
 
-        LoginChallengeResponse challenge = authService.login(new LoginRequest("bz123456", "StrongPass@123"));
-
-        assertEquals("BZ123456", challenge.userId());
-        assertEquals("******3210", challenge.mobileNumber());
-        assertNotNull(challenge.loginChallengeToken());
-        verify(smsOtpService).sendMobileOtp("9876543210", "555666", "LOGIN_VERIFICATION");
-
-        AuthResponse response = authService.verifyLoginOtp(
-                new VerifyLoginOtpRequest(challenge.loginChallengeToken(), "555666")
-        );
+        AuthResponse response = authService.login(new LoginRequest("bz123456", "StrongPass@123"));
 
         assertNotNull(response.accessToken());
+        assertEquals("refresh-token-value", response.refreshToken());
         assertEquals("BZ123456", response.user().userId());
         assertTrue(jwtService.isAccessTokenValid(response.accessToken(), "BZ123456"));
-        verify(otpService).verifyAndConsume(user, OtpPurpose.LOGIN_MOBILE, "555666");
     }
 
     @Test
@@ -246,7 +222,7 @@ class AuthServiceTest {
                 .email("aarav@example.com")
                 .passwordHash("old-hash")
                 .role(Role.ROLE_USER)
-                .mobileVerified(true)
+                .mobileVerified(false)
                 .emailVerified(true)
                 .enabled(true)
                 .build();

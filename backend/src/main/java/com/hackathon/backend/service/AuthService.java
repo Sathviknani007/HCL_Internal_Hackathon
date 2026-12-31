@@ -3,14 +3,12 @@ package com.hackathon.backend.service;
 import com.hackathon.backend.dto.AuthResponse;
 import com.hackathon.backend.dto.ForgotPasswordRequest;
 import com.hackathon.backend.dto.ForgotPasswordResponse;
-import com.hackathon.backend.dto.LoginChallengeResponse;
 import com.hackathon.backend.dto.LoginRequest;
 import com.hackathon.backend.dto.RefreshTokenRequest;
 import com.hackathon.backend.dto.RegisterInitResponse;
 import com.hackathon.backend.dto.RegisterRequest;
 import com.hackathon.backend.dto.ResetPasswordRequest;
 import com.hackathon.backend.dto.UserResponse;
-import com.hackathon.backend.dto.VerifyLoginOtpRequest;
 import com.hackathon.backend.dto.VerifyRegistrationRequest;
 import com.hackathon.backend.entity.OtpPurpose;
 import com.hackathon.backend.entity.RefreshToken;
@@ -45,7 +43,6 @@ public class AuthService {
     private final JwtService jwtService;
     private final RefreshTokenService refreshTokenService;
     private final OtpService otpService;
-    private final SmsOtpService smsOtpService;
     private final EmailService emailService;
 
     @Transactional
@@ -87,18 +84,12 @@ public class AuthService {
 
         User savedUser = userRepository.save(user);
 
-        String mobileOtp = otpService.generateOtp(
-                savedUser,
-                OtpPurpose.SIGNUP_MOBILE,
-                OtpService.SIGNUP_OTP_EXPIRATION_MS
-        );
         String emailOtp = otpService.generateOtp(
                 savedUser,
                 OtpPurpose.SIGNUP_EMAIL,
                 OtpService.SIGNUP_OTP_EXPIRATION_MS
         );
 
-        smsOtpService.sendMobileOtp(savedUser.getMobileNumber(), mobileOtp, "SIGNUP_VERIFICATION");
         emailService.sendRegistrationVerificationEmail(
                 savedUser.getEmail(),
                 savedUser.getFirstName(),
@@ -108,7 +99,6 @@ public class AuthService {
         return new RegisterInitResponse(
                 savedUser.getUserId(),
                 savedUser.getEmail(),
-                maskMobileNumber(savedUser.getMobileNumber()),
                 OtpService.SIGNUP_OTP_EXPIRATION_MS
         );
     }
@@ -119,14 +109,12 @@ public class AuthService {
         User user = userRepository.findByUserIdIgnoreCase(normalizedUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-        if (user.isEnabled() && user.isMobileVerified() && user.isEmailVerified()) {
+        if (user.isEnabled() && user.isEmailVerified()) {
             throw new ConflictException("Account is already verified");
         }
 
-        otpService.verifyAndConsume(user, OtpPurpose.SIGNUP_MOBILE, request.mobileOtp());
         otpService.verifyAndConsume(user, OtpPurpose.SIGNUP_EMAIL, request.emailOtp());
 
-        user.setMobileVerified(true);
         user.setEmailVerified(true);
         user.setEnabled(true);
         User verifiedUser = userRepository.save(user);
@@ -141,7 +129,7 @@ public class AuthService {
     }
 
     @Transactional
-    public LoginChallengeResponse login(LoginRequest request) {
+    public AuthResponse login(LoginRequest request) {
         String normalizedUserId = request.userId().trim().toUpperCase();
 
         Authentication authentication = authenticationManager.authenticate(
@@ -152,33 +140,6 @@ public class AuthService {
         User user = userRepository.findById(principal.getId())
                 .orElseThrow(() -> new UnauthorizedException("User not found"));
 
-        String mobileOtp = otpService.generateOtp(
-                user,
-                OtpPurpose.LOGIN_MOBILE,
-                OtpService.LOGIN_OTP_EXPIRATION_MS
-        );
-        smsOtpService.sendMobileOtp(user.getMobileNumber(), mobileOtp, "LOGIN_VERIFICATION");
-
-        String loginChallengeToken = jwtService.generateLoginOtpToken(user);
-        return new LoginChallengeResponse(
-                user.getUserId(),
-                maskMobileNumber(user.getMobileNumber()),
-                loginChallengeToken,
-                JwtService.LOGIN_OTP_TOKEN_EXPIRATION_MS
-        );
-    }
-
-    @Transactional
-    public AuthResponse verifyLoginOtp(VerifyLoginOtpRequest request) {
-        String userId = jwtService.extractUserIdFromLoginOtpToken(request.loginChallengeToken().trim());
-        User user = userRepository.findByUserIdIgnoreCase(userId)
-                .orElseThrow(() -> new UnauthorizedException("User not found"));
-
-        if (!user.isEnabled()) {
-            throw new UnauthorizedException("Account is disabled");
-        }
-
-        otpService.verifyAndConsume(user, OtpPurpose.LOGIN_MOBILE, request.otp());
         return issueTokenPair(user);
     }
 
@@ -249,13 +210,6 @@ public class AuthService {
             }
         }
         throw new IllegalStateException("Unable to generate a unique BankZenith user ID");
-    }
-
-    private String maskMobileNumber(String mobileNumber) {
-        if (mobileNumber.length() <= 4) {
-            return "****";
-        }
-        return "*".repeat(mobileNumber.length() - 4) + mobileNumber.substring(mobileNumber.length() - 4);
     }
 
     private AuthResponse issueTokenPair(User user) {

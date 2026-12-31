@@ -44,7 +44,6 @@ public class SecurityConfig {
                                 AppConstants.AUTH_BASE_PATH + "/register",
                                 AppConstants.AUTH_BASE_PATH + "/register/verify",
                                 AppConstants.AUTH_BASE_PATH + "/login",
-                                AppConstants.AUTH_BASE_PATH + "/login/verify-otp",
                                 AppConstants.AUTH_BASE_PATH + "/refresh",
                                 AppConstants.AUTH_BASE_PATH + "/logout",
                                 AppConstants.AUTH_BASE_PATH + "/forgot-password",
