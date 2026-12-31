@@ -1,3 +1,4 @@
+import { useRef, useState, type MouseEvent } from 'react'
 import { Wifi } from 'lucide-react'
 
 export type CreditCardVisualVariant = 'hero' | 'platinum' | 'gold' | 'visa'
@@ -8,6 +9,7 @@ interface CreditCardVisualProps {
   cardholderLabel?: string
   tierLabel?: string
   compact?: boolean
+  interactive?: boolean
   className?: string
 }
 
@@ -72,8 +74,12 @@ export function CreditCardVisual({
   cardholderLabel = 'ZENITH MEMBER',
   tierLabel,
   compact = false,
+  interactive = false,
   className = '',
 }: CreditCardVisualProps) {
+  const cardRef = useRef<HTMLDivElement | null>(null)
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 50, active: false })
+
   const styles = VARIANT_STYLES[variant]
   const resolvedTier =
     tierLabel ??
@@ -85,12 +91,62 @@ export function CreditCardVisual({
           ? 'GOLD'
           : 'VISA')
 
+  const handleMouseMove = (e: MouseEvent<HTMLDivElement>) => {
+    if (!interactive || !cardRef.current) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+    const rect = cardRef.current.getBoundingClientRect()
+    const px = (e.clientX - rect.left) / rect.width
+    const py = (e.clientY - rect.top) / rect.height
+    const maxTilt = compact ? 5 : 7
+
+    setTilt({
+      rx: (0.5 - py) * maxTilt * 2,
+      ry: (px - 0.5) * maxTilt * 2,
+      gx: px * 100,
+      gy: py * 100,
+      active: true,
+    })
+  }
+
+  const handleMouseLeave = () => {
+    if (!interactive) return
+    setTilt({ rx: 0, ry: 0, gx: 50, gy: 50, active: false })
+  }
+
   return (
     <div
+      ref={cardRef}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+      style={
+        interactive
+          ? {
+              transform: tilt.active
+                ? `perspective(900px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) translateY(-2px)`
+                : 'perspective(900px) rotateX(0deg) rotateY(0deg)',
+              transition: tilt.active
+                ? 'transform 90ms ease-out'
+                : 'transform 420ms cubic-bezier(0.22, 1, 0.36, 1)',
+            }
+          : undefined
+      }
       className={`relative aspect-[1.586/1] w-full overflow-hidden rounded-2xl border ${styles.surface} ${styles.border} ${
         compact ? 'p-4 sm:p-5' : 'p-6 sm:p-7'
-      } shadow-[0_22px_44px_-16px_rgba(16,26,43,0.42)] select-none ${className}`}
+      } shadow-[0_22px_44px_-16px_rgba(16,26,43,0.42)] select-none will-change-transform ${className}`}
     >
+      {/* Dynamic pointer specular sheen */}
+      {interactive && (
+        <div
+          className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+          style={{
+            opacity: tilt.active ? 1 : 0,
+            background: `radial-gradient(circle at ${tilt.gx}% ${tilt.gy}%, rgba(255,255,255,0.18), transparent 52%)`,
+          }}
+          aria-hidden="true"
+        />
+      )}
+
       {/* Subtle architectural geometry */}
       <svg
         className="pointer-events-none absolute inset-0 h-full w-full"
@@ -202,7 +258,9 @@ export function CreditCardVisual({
 
           <p
             className={`tabular-nums font-semibold tracking-[0.16em] ${styles.textPrimary} ${
-              compact ? 'mt-2.5 text-[12.5px] sm:text-[13.5px]' : 'mt-3.5 text-[16px] sm:text-[19px]'
+              compact
+                ? 'mt-2.5 text-[12.5px] sm:text-[13.5px]'
+                : 'mt-3.5 text-[16px] sm:text-[19px]'
             }`}
           >
             {maskedNumber}

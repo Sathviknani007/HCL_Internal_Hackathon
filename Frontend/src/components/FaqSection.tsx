@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { FAQ_ITEMS } from '../data/landingData.ts'
+import { useScrollReveal } from '../hooks/useScrollReveal.ts'
 
 export function FaqSection() {
   const [openId, setOpenId] = useState<string | null>(null)
+  const { ref, isVisible } = useScrollReveal<HTMLElement>()
 
   const toggleItem = (id: string) => {
     setOpenId((current) => (current === id ? null : id))
@@ -12,9 +14,13 @@ export function FaqSection() {
   return (
     <section
       id="faqs"
+      ref={ref}
       className="border-b border-[#E3E8EF] bg-white py-12 sm:py-14"
     >
-      <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+      <div
+        className="scroll-reveal mx-auto max-w-4xl px-4 sm:px-6 lg:px-8"
+        data-visible={isVisible}
+      >
         <div className="text-center">
           <p className="text-[11px] font-bold tracking-[0.14em] text-[#F36F21] uppercase">
             FAQs
@@ -34,7 +40,7 @@ export function FaqSection() {
                   onClick={() => toggleItem(item.id)}
                   aria-expanded={isOpen}
                   aria-controls={`faq-answer-${item.id}`}
-                  className="flex w-full items-center justify-between gap-4 px-5 py-3.5 text-left transition-colors hover:bg-[#F6F7F9]/70"
+                  className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-[#F6F7F9]/75"
                 >
                   <span className="text-sm font-bold text-[#17243A] sm:text-[15px]">
                     {item.question}

@@ -32,13 +32,14 @@ export interface WorkflowStep {
   title: string
   summary: string
   icon: 'clipboard-list' | 'gauge' | 'badge-check' | 'key-round'
-  note: string
+  acceptance: string
 }
 
 export interface ScoreRule {
   score: number
   condition: string
   outcome: string
+  limit: string
   tier: 'Platinum' | 'Gold' | 'Visa' | 'Review'
 }
 
@@ -51,6 +52,7 @@ export interface ApplicationStatusItem {
 
 export interface SecurityControl {
   id: string
+  step: string
   label: string
   detail: string
 }
@@ -74,14 +76,14 @@ export const CREDIT_CARD_TIERS: CreditCardTier[] = [
     id: 'platinum',
     name: 'PLATINUM',
     displayLabel: 'Zenith Platinum',
-    creditLimit: '$40,000',
+    creditLimit: '40,000 USD',
     scoreCategory: 500,
-    description: 'Assigned to applicants evaluated in score category 500.',
+    description: 'Assigned to approved applicants evaluated at score 500.',
     highlights: [
-      'Illustrative credit limit: $40,000',
-      'Evaluated score category: 500',
-      'Digital card credentials issued on approval',
-      'Identity-verified first-time PIN setup',
+      'Credit limit: 40,000 USD (illustrative)',
+      'Evaluated credit score: 500',
+      'Card number & default first-time PIN generated on approval',
+      'Activate online via identity check & PIN change',
     ],
     maskedNumber: '4532  ••••  ••••  9041',
     cardholderPlaceholder: 'ZENITH PLATINUM',
@@ -91,14 +93,14 @@ export const CREDIT_CARD_TIERS: CreditCardTier[] = [
     id: 'gold',
     name: 'GOLD',
     displayLabel: 'Zenith Gold',
-    creditLimit: '$20,000',
+    creditLimit: '20,000 USD',
     scoreCategory: 300,
-    description: 'Assigned to applicants evaluated in score category 300.',
+    description: 'Assigned to approved applicants evaluated at score 300.',
     highlights: [
-      'Illustrative credit limit: $20,000',
-      'Evaluated score category: 300',
-      'Digital card credentials issued on approval',
-      'Identity-verified first-time PIN setup',
+      'Credit limit: 20,000 USD (illustrative)',
+      'Evaluated credit score: 300',
+      'Card number & default first-time PIN generated on approval',
+      'Activate online via identity check & PIN change',
     ],
     maskedNumber: '4532  ••••  ••••  6318',
     cardholderPlaceholder: 'ZENITH GOLD',
@@ -108,14 +110,14 @@ export const CREDIT_CARD_TIERS: CreditCardTier[] = [
     id: 'visa',
     name: 'VISA',
     displayLabel: 'Zenith Visa',
-    creditLimit: '$10,000',
+    creditLimit: '10,000 USD',
     scoreCategory: 150,
-    description: 'Assigned to applicants evaluated in score category 150.',
+    description: 'Assigned to approved applicants evaluated at score 150.',
     highlights: [
-      'Illustrative credit limit: $10,000',
-      'Evaluated score category: 150',
-      'Digital card credentials issued on approval',
-      'Identity-verified first-time PIN setup',
+      'Credit limit: 10,000 USD (illustrative)',
+      'Evaluated credit score: 150',
+      'Card number & default first-time PIN generated on approval',
+      'Activate online via identity check & PIN change',
     ],
     maskedNumber: '4532  ••••  ••••  2754',
     cardholderPlaceholder: 'ZENITH VISA',
@@ -126,26 +128,26 @@ export const CREDIT_CARD_TIERS: CreditCardTier[] = [
 export const BENEFITS: BenefitItem[] = [
   {
     id: 'simple-application',
-    title: 'Simple Application',
-    description: 'One streamlined digital form with no branch paperwork.',
+    title: 'Minimal Digital Application',
+    description: 'Apply online using only basic, employment, and ID details.',
     icon: 'file-text',
   },
   {
     id: 'score-evaluation',
-    title: 'Credit Score Evaluation',
-    description: 'Clear rule-based scoring checks existing records first.',
+    title: 'Automated Credit Rating',
+    description: 'Checks existing scores first or calculates one from clear rules.',
     icon: 'gauge',
   },
   {
     id: 'transparent-decisions',
-    title: 'Transparent Decisions',
-    description: 'Know your exact outcome and next step immediately.',
+    title: 'Clear Application Decisions',
+    description: 'Instant clarity on card approval, rejection, or extra docs.',
     icon: 'shield-check',
   },
   {
     id: 'pin-activation',
-    title: 'Convenient PIN Activation',
-    description: 'Activate online with identity verification and confirmation.',
+    title: 'Audited First-Time PIN Setup',
+    description: 'Replace your default PIN online with full audit trail logging.',
     icon: 'key-round',
   },
 ]
@@ -155,74 +157,83 @@ export const WORKFLOW_STEPS: WorkflowStep[] = [
     number: '01',
     id: 'apply',
     shortTitle: 'Apply',
-    title: 'Submit Your Application',
+    title: 'Flow 1: Apply for a New Credit Card',
     summary:
-      'Create an account and provide customer, employment, and identity document details online.',
+      'Submit a credit card application with the minimal required customer, employment, and identity information.',
     icon: 'clipboard-list',
-    note: 'Complete every required field accurately so eligibility evaluation runs smoothly.',
+    acceptance:
+      'On valid submission, the system automatically triggers a credit rating check for the customer.',
   },
   {
     number: '02',
     id: 'evaluate',
-    shortTitle: 'Evaluate',
-    title: 'Retrieve or Calculate Credit Score',
+    shortTitle: 'Credit Rating',
+    title: 'Flow 2: Customer Credit Rating',
     summary:
-      'The system first checks for an existing credit score. If none exists, it applies the demonstration rules below.',
+      'Returns an existing numeric credit score if available. Otherwise calculates one from existing credit card count and annual salary.',
     icon: 'gauge',
-    note: 'These rules are for hackathon demonstration purposes only and do not reflect real-world bank scoring models.',
+    acceptance:
+      'Acceptance: updates the customer credit score after validating customer information. (Demo rules only.)',
   },
   {
     number: '03',
     id: 'decide',
-    shortTitle: 'Decide',
-    title: 'Application Decision & Allocation',
+    shortTitle: 'Decision',
+    title: 'Flow 3: Approve or Activate Credit Card',
     summary:
-      'Based on the evaluated score, the platform approves a card category, rejects the application, or requests additional documents.',
+      'Approves a Platinum, Gold, or Visa card, rejects the application, or requests additional documents based on the calculated score.',
     icon: 'badge-check',
-    note: 'Final card allocation depends on eligibility evaluation and cannot be manually selected.',
+    acceptance:
+      'Acceptance: generates a card number and default first-time PIN for approved customers. Physical delivery & post-doc workflows are out of scope.',
   },
   {
     number: '04',
     id: 'activate',
-    shortTitle: 'Activate',
-    title: 'First-Time PIN Setup',
+    shortTitle: 'PIN Setup',
+    title: 'Flow 4: First-Time Login & PIN Change',
     summary:
-      'Approved customers receive generated card credentials and activate their card online by verifying identity details.',
+      'New customers replace the default first-time PIN online after validating their issued card number and identity document ID.',
     icon: 'key-round',
-    note: 'First-time PIN setup and subsequent PIN changes are recorded in an audit trail.',
+    acceptance:
+      'Acceptance: on valid submission, updates the PIN and creates an audit entry.',
   },
 ]
 
 export const APPLY_FIELDS = [
-  { label: 'Personal details', detail: 'Applicant profile & contact info' },
-  { label: 'Employment details', detail: 'Employment status & annual salary' },
-  { label: 'Identity document type', detail: 'Selected ID document category' },
-  { label: 'Identity document number', detail: 'Reference number for validation' },
+  { label: 'Basic user information', detail: 'Applicant profile & contact details' },
+  { label: 'Employment information', detail: 'Employment status & annual salary (USD)' },
+  { label: 'Identity document type', detail: 'Selected government ID category' },
+  { label: 'Identity document number', detail: 'Document ID reused during PIN setup' },
 ]
 
+/* Exact order & wording from the Hackathon Problem Statement (Flow 2 & 3) */
 export const SCORE_RULES: ScoreRule[] = [
   {
-    score: 500,
-    condition: 'Annual salary above $200,000',
-    outcome: 'Platinum – $40,000',
-    tier: 'Platinum',
-  },
-  {
     score: 300,
-    condition: 'Already holds 2+ credit cards',
-    outcome: 'Gold – $20,000',
+    condition: 'Already holds 2 or more credit cards',
+    outcome: 'Gold card',
+    limit: '20,000 USD',
     tier: 'Gold',
   },
   {
+    score: 500,
+    condition: 'Annual salary greater than 200,000 USD',
+    outcome: 'Platinum card',
+    limit: '40,000 USD',
+    tier: 'Platinum',
+  },
+  {
     score: 150,
-    condition: 'Annual salary $50,000 – $200,000',
-    outcome: 'Visa – $10,000',
+    condition: 'Annual salary between 50,000 and 200,000 USD',
+    outcome: 'Visa card',
+    limit: '10,000 USD',
     tier: 'Visa',
   },
   {
     score: 50,
-    condition: 'Annual salary below $50,000',
-    outcome: 'Additional documents required',
+    condition: 'Annual salary below 50,000 USD',
+    outcome: 'Request additional documents',
+    limit: 'N/A',
     tier: 'Review',
   },
 ]
@@ -231,7 +242,8 @@ export const APPLICATION_STATUSES: ApplicationStatusItem[] = [
   {
     id: 'approved',
     title: 'Approved',
-    description: 'Eligible card category and illustrative credit limit assigned.',
+    description:
+      'Card type & limit assigned (500 → Platinum 40k, 300 → Gold 20k, 150 → Visa 10k). Generates card number & first-time PIN.',
     tone: 'success',
   },
   {
@@ -243,31 +255,43 @@ export const APPLICATION_STATUSES: ApplicationStatusItem[] = [
   {
     id: 'additional-docs',
     title: 'Additional Documents Required',
-    description: 'Triggered for score 50 when further documentation is needed.',
+    description:
+      'Triggered at score 50 (limit: N/A). Workflow after requesting extra documents is out of hackathon scope.',
     tone: 'warning',
   },
 ]
 
+/* Exact 5 bullets from Flow 4 of the Hackathon Problem Statement */
 export const SECURITY_CONTROLS: SecurityControl[] = [
   {
-    id: 'id-verify',
-    label: 'Identity verification',
-    detail: 'Match issued card number with submitted ID document details.',
+    id: 'card-number',
+    step: '01',
+    label: 'Credit card number',
+    detail: 'Enter the card number generated upon approval.',
   },
   {
-    id: 'pin-create',
-    label: 'First-time PIN setup',
-    detail: 'Set your initial card PIN inside the digital activation step.',
+    id: 'first-pin',
+    step: '02',
+    label: 'First-time PIN',
+    detail: 'Enter the default temporary PIN issued with the card.',
   },
   {
-    id: 'pin-confirm',
-    label: 'PIN confirmation',
-    detail: 'Re-enter your chosen PIN to confirm accuracy before saving.',
+    id: 'doc-id',
+    step: '03',
+    label: 'Identity document ID',
+    detail: 'Match the exact document ID submitted during application.',
   },
   {
-    id: 'audit-trail',
-    label: 'PIN change audit trail',
-    detail: 'Every PIN update event is logged for traceability.',
+    id: 'new-pin',
+    step: '04',
+    label: 'New PIN & confirmation PIN',
+    detail: 'Provide your new PIN and confirm it matches.',
+  },
+  {
+    id: 'audit-entry',
+    step: '05',
+    label: 'Audit trail entry',
+    detail: 'On valid submission, updates the PIN and records an audit entry.',
   },
 ]
 
@@ -276,42 +300,42 @@ export const FAQ_ITEMS: FaqItem[] = [
     id: 'faq-apply',
     question: 'How do I apply for a credit card?',
     answer:
-      'Create a Bank Zenith account and submit the digital application form with your personal details, employment details, identity document type, and identity document number.',
+      'Submit a new application with basic user information, employment information, identity document type, and identity document number. Valid submissions automatically trigger a credit rating check.',
   },
   {
     id: 'faq-score',
     question: 'How is my credit score calculated?',
     answer:
-      'The system first checks for an existing credit score. If none exists, it calculates one using the demo rules: 500 for annual salary above $200,000, 300 if you hold two or more credit cards, 150 for annual salary between $50,000 and $200,000, and 50 for annual salary below $50,000.',
+      'The credit rating service returns an existing numeric score if available. Otherwise it calculates a score from existing card count and annual salary: 300 if you already hold 2 or more credit cards, 500 for salary above 200,000 USD, 150 for salary between 50,000 and 200,000 USD, and 50 for salary below 50,000 USD.',
   },
   {
     id: 'faq-after-submit',
     question: 'What happens after I submit my application?',
     answer:
-      'Your submission enters the credit evaluation stage. Based on the resulting score, your application status becomes Approved, Rejected, or Additional Documents Required.',
+      'Your customer credit score is updated after validation, and the system determines whether to approve a card (generating a card number and default first-time PIN), reject the application, or request additional documents.',
   },
   {
     id: 'faq-additional-docs',
     question: 'What happens if additional documents are requested?',
     answer:
-      'Applications evaluated under score category 50 receive the Additional Documents Required status so supporting documentation can be provided for further review.',
+      'A credit score of 50 results in a Request Additional Documents decision (limit N/A). Physical card/PIN delivery and follow-up workflows after requesting additional documents are out of scope for this hackathon demo.',
   },
   {
     id: 'faq-card-category',
     question: 'How is my card category determined?',
     answer:
-      'Card tier and illustrative limit come directly from your evaluated score: 500 for Platinum ($40,000), 300 for Gold ($20,000), and 150 for Visa ($10,000). Cards cannot be manually selected or guaranteed.',
+      'Card allocation follows your evaluated score: 500 → Platinum (40,000 USD), 300 → Gold (20,000 USD), and 150 → Visa (10,000 USD). Customers cannot manually choose or guarantee a category.',
   },
   {
     id: 'faq-activate',
-    question: 'How do I activate my credit card?',
+    question: 'How do I activate my credit card and set my PIN?',
     answer:
-      'Approved applicants receive generated card credentials and activate their card online by validating their card number and identity information during first-time PIN setup.',
+      'Approved customers receive a generated card number and default first-time PIN. Use the First-Time Login & PIN Change flow with your card number, first-time PIN, identity document ID, new PIN, and confirmation PIN.',
   },
   {
     id: 'faq-pin-change',
-    question: 'How do I change my first-time PIN?',
+    question: 'Are PIN changes tracked?',
     answer:
-      'Verify your card number and identity details, enter your chosen PIN, and re-enter it for confirmation. Each PIN change is recorded in the platform audit trail.',
+      'Yes. On valid submission of a first-time PIN change, the system updates the PIN and creates an audit entry for traceability.',
   },
 ]

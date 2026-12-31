@@ -7,17 +7,23 @@ import { BrandLogo } from './BrandLogo.tsx'
 export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
+  const [scrollProgress, setScrollProgress] = useState(0)
   const [activeHref, setActiveHref] = useState('#home')
 
   useEffect(() => {
     const handleScroll = () => {
-      setScrolled(window.scrollY > 8)
+      const y = window.scrollY
+      setScrolled(y > 8)
+
+      const maxScroll =
+        document.documentElement.scrollHeight - window.innerHeight
+      setScrollProgress(maxScroll > 0 ? Math.min(100, (y / maxScroll) * 100) : 0)
 
       const sections = NAV_LINKS.map((link) =>
         document.querySelector(link.href),
       ).filter((el): el is HTMLElement => el !== null)
 
-      const marker = window.scrollY + 110
+      const marker = y + 110
       let current = '#home'
 
       for (const section of sections) {
@@ -161,6 +167,17 @@ export function Navbar() {
           </div>
         </div>
       )}
+
+      {/* Subtle reading-progress hairline */}
+      <div
+        className="pointer-events-none h-[2px] w-full bg-transparent"
+        aria-hidden="true"
+      >
+        <div
+          className="h-full bg-[#F36F21] transition-[width] duration-75 ease-linear"
+          style={{ width: `${scrollProgress}%` }}
+        />
+      </div>
     </header>
   )
 }

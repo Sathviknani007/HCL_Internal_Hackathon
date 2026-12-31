@@ -291,10 +291,11 @@ export default api;
 
 ### Already Implemented (Frontend UI)
 - Redesigned Bank Zenith brand identity (`Manrope` typography, Zenith Horizon SVG mark, favicon).
-- Compact landing page (`Home`, `Credit Cards`, `How It Works`, `Benefits`, `FAQs`, `Footer`).
+- Compact landing page (`Home`, `Credit Cards`, `How It Works`, `Benefits`, `FAQs`, `Footer`) with first-view card tier summary and bundled editorial banking photography.
 - Interactive credit card modal (`Platinum`, `Gold`, `Visa`).
 - Interactive 4-step workflow stepper covering application fields, score rules (`500`, `300`, `150`, `50`), application statuses (`Approved`, `Rejected`, `Additional Documents Required`), and first-time PIN setup controls.
-- Route placeholders for `/login`, `/signup`, and `/forgot-password`.
+- Frontend-only **Login** (`/login`), **Signup** (`/signup` with live Bean Validation rules & preview `BZXXXXXX` User ID screen), and **Forgot Password** (`/forgot-password` 2-step flow) pages sharing a consistent split-screen `AuthLayout`.
+- Lightweight scroll-reveal animations (`useScrollReveal` hook, respecting `prefers-reduced-motion`).
 - Shared toast notification utility (`ToastContext`).
 
 ### Future Backend Implementation Checklist
@@ -311,7 +312,8 @@ export default api;
 
 ### Future Frontend–Backend Integration Tasks
 - [ ] Install `axios` and create `src/services/api.ts`, `authService.ts`, and `applicationService.ts`.
-- [ ] Build Signup, Login, Forgot Password, and Reset Password UI forms matching Bank Zenith styling.
+- [x] Build frontend-only Signup, Login, Forgot Password, and Reset Password UI forms matching Bank Zenith styling.
+- [ ] Connect Signup, Login, Forgot Password, and Reset Password forms to live Spring Boot endpoints.
 - [ ] Implement auth context / token handling and `ProtectedRoute` for `/dashboard`.
 - [ ] Wire credit card application submission, status tracking, and first-time PIN activation endpoints.
 
