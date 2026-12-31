@@ -82,6 +82,7 @@ export interface AuditEntry {
 
 interface BankingState {
   application: CreditApplicationRecord | null
+  applications: CreditApplicationRecord[]
   auditLog: AuditEntry[]
 }
 
@@ -89,6 +90,7 @@ const STORAGE_KEY = 'bz_portal_state_v2'
 
 interface BankingContextValue {
   application: CreditApplicationRecord | null
+  applications: CreditApplicationRecord[]
   auditLog: AuditEntry[]
   submitApplication: (input: ApplicationSubmission) => CreditApplicationRecord
   changeFirstTimePin: (params: {
@@ -106,10 +108,20 @@ const BankingContext = createContext<BankingContextValue | null>(null)
 function readInitialState(): BankingState {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY)
-    if (!raw) return { application: null, auditLog: [] }
-    return JSON.parse(raw) as BankingState
+    if (!raw) return { application: null, applications: [], auditLog: [] }
+    const parsed = JSON.parse(raw) as Partial<BankingState>
+    const applications = Array.isArray(parsed.applications)
+      ? parsed.applications
+      : parsed.application
+        ? [parsed.application]
+        : []
+    return {
+      application: parsed.application ?? applications[0] ?? null,
+      applications,
+      auditLog: Array.isArray(parsed.auditLog) ? parsed.auditLog : [],
+    }
   } catch {
-    return { application: null, auditLog: [] }
+    return { application: null, applications: [], auditLog: [] }
   }
 }
 
@@ -267,6 +279,7 @@ export function BankingProvider({ children }: { children: ReactNode }) {
 
       setState((prev) => ({
         application: record,
+        applications: [record, ...prev.applications],
         auditLog: [...newEntries.reverse(), ...prev.auditLog],
       }))
 
@@ -283,7 +296,10 @@ export function BankingProvider({ children }: { children: ReactNode }) {
       identityDocumentNumber: string
       newPin: string
     }): { ok: true } | { ok: false; field?: string; message: string } => {
-      const app = state.application
+      const cleanCard = params.cardNumber.replace(/\D/g, '')
+      const app =
+        state.applications.find((item) => item.card?.cardNumber === cleanCard) ??
+        state.application
       if (!app || !app.card) {
         return {
           ok: false,
@@ -291,7 +307,6 @@ export function BankingProvider({ children }: { children: ReactNode }) {
         }
       }
 
-      const cleanCard = params.cardNumber.replace(/\D/g, '')
       if (cleanCard !== app.card.cardNumber) {
         return {
           ok: false,
@@ -344,23 +359,35 @@ export function BankingProvider({ children }: { children: ReactNode }) {
       const masked = `4532 •••• •••• ${app.card.cardNumber.slice(-4)}`
 
       setState((prev) => {
-        if (!prev.application || !prev.application.card) return prev
-        return {
-          application: {
-            ...prev.application,
+        const updateRecord = (
+          item: CreditApplicationRecord,
+        ): CreditApplicationRecord => {
+          if (item.referenceId !== app.referenceId || !item.card) return item
+          return {
+            ...item,
             card: {
-              ...prev.application.card,
+              ...item.card,
               pinChanged: true,
               activePin: params.newPin,
               status: 'ACTIVE',
             },
-          },
+          }
+        }
+
+        const updatedApplications = prev.applications.map(updateRecord)
+        const updatedLatest = prev.application
+          ? updateRecord(prev.application)
+          : null
+
+        return {
+          application: updatedLatest,
+          applications: updatedApplications,
           auditLog: [
             {
               id: makeRef('AUD'),
               timestamp: now,
               category: 'PIN',
-              event: prev.application.card.pinChanged
+              event: app.card?.pinChanged
                 ? 'Card PIN Updated'
                 : 'First-Time PIN Changed',
               detail:
@@ -375,17 +402,18 @@ export function BankingProvider({ children }: { children: ReactNode }) {
 
       return { ok: true }
     },
-    [state.application],
+    [state.application, state.applications],
   )
 
   const resetWorkflow = useCallback(() => {
-    setState({ application: null, auditLog: [] })
+    setState({ application: null, applications: [], auditLog: [] })
   }, [])
 
   return (
     <BankingContext.Provider
       value={{
         application: state.application,
+        applications: state.applications,
         auditLog: state.auditLog,
         submitApplication,
         changeFirstTimePin,

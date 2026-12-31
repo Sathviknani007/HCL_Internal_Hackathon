@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type TouchEvent,
+} from 'react'
 import { Link } from 'react-router-dom'
 import {
   AlertTriangle,
@@ -6,6 +12,8 @@ import {
   Award,
   Calendar,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Copy,
   CreditCard,
@@ -110,7 +118,7 @@ function formatDate(iso: string | null): string {
 
 export function CardsPage() {
   const { user, isDemoMode } = useAuth()
-  const { application } = useBanking()
+  const { applications } = useBanking()
   const { showToast } = useToast()
 
   const [cards, setCards] = useState<BackendCardResponse[]>([])
@@ -119,34 +127,37 @@ export function CardsPage() {
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  const [activeIndex, setActiveIndex] = useState(0)
+  const touchStartX = useRef<number | null>(null)
+  const pointerStartX = useRef<number | null>(null)
+
   const loadCardsData = useCallback(
     async (isManualRefresh = false) => {
       if (isManualRefresh) setRefreshing(true)
       else setLoading(true)
       setError(null)
 
-      const localPortalCard: BackendCardResponse | null = application?.card
-        ? {
-            id: `portal-${application.referenceId}`,
-            applicationId: application.referenceId,
-            cardType: application.card.cardType,
-            maskedCardNumber: `4532  ••••  ••••  ${application.card.cardNumber.slice(-4)}`,
-            lastFour: application.card.cardNumber.slice(-4),
-            creditLimit: application.card.creditLimitUsd,
+      const localPortalCards: BackendCardResponse[] = applications
+        .filter((app) => Boolean(app.card))
+        .map((app) => {
+          const c = app.card!
+          return {
+            id: `portal-${app.referenceId}`,
+            applicationId: app.referenceId,
+            cardType: c.cardType,
+            maskedCardNumber: `4532  ••••  ••••  ${c.cardNumber.slice(-4)}`,
+            lastFour: c.cardNumber.slice(-4),
+            creditLimit: c.creditLimitUsd,
             currency: 'USD',
-            status: application.card.pinChanged
-              ? 'ACTIVE'
-              : 'PENDING_ACTIVATION',
-            issuedAt: application.card.issuedAt,
-            activatedAt: application.card.pinChanged
-              ? application.card.issuedAt
-              : null,
+            status: c.pinChanged ? 'ACTIVE' : 'PENDING_ACTIVATION',
+            issuedAt: c.issuedAt,
+            activatedAt: c.pinChanged ? c.issuedAt : null,
             pinLocked: false,
           }
-        : null
+        })
 
       if (isDemoMode) {
-        setCards(localPortalCard ? [localPortalCard] : [])
+        setCards(localPortalCards)
         setProducts(FALLBACK_PRODUCTS)
         setLoading(false)
         setRefreshing(false)
@@ -159,19 +170,18 @@ export function CardsPage() {
           cardsApi.getCardProducts(),
         ])
 
-        const merged = [...myCards]
-        if (
-          localPortalCard &&
-          !merged.some((c) => c.lastFour === localPortalCard.lastFour)
-        ) {
-          merged.unshift(localPortalCard)
+        const merged = [...localPortalCards]
+        for (const backendCard of myCards) {
+          if (!merged.some((c) => c.lastFour === backendCard.lastFour)) {
+            merged.push(backendCard)
+          }
         }
 
         setCards(merged)
         setProducts(catalog.length > 0 ? catalog : FALLBACK_PRODUCTS)
       } catch (err) {
-        if (localPortalCard) {
-          setCards([localPortalCard])
+        if (localPortalCards.length > 0) {
+          setCards(localPortalCards)
           setProducts(FALLBACK_PRODUCTS)
         }
         const message =
@@ -184,19 +194,57 @@ export function CardsPage() {
         setRefreshing(false)
       }
     },
-    [application, isDemoMode],
+    [applications, isDemoMode],
   )
 
   useEffect(() => {
     void loadCardsData(false)
   }, [loadCardsData])
 
+  useEffect(() => {
+    if (activeIndex >= cards.length && cards.length > 0) {
+      setActiveIndex(0)
+    }
+  }, [activeIndex, cards.length])
+
+  const goPrev = useCallback(() => {
+    setActiveIndex((prev) => (prev <= 0 ? cards.length - 1 : prev - 1))
+  }, [cards.length])
+
+  const goNext = useCallback(() => {
+    setActiveIndex((prev) => (prev >= cards.length - 1 ? 0 : prev + 1))
+  }, [cards.length])
+
+  const handleTouchStart = (e: TouchEvent<HTMLDivElement>) => {
+    touchStartX.current = e.touches[0]?.clientX ?? null
+  }
+
+  const handleTouchEnd = (e: TouchEvent<HTMLDivElement>) => {
+    if (touchStartX.current === null || cards.length <= 1) return
+    const endX = e.changedTouches[0]?.clientX ?? touchStartX.current
+    const delta = endX - touchStartX.current
+    touchStartX.current = null
+    if (delta > 45) goPrev()
+    else if (delta < -45) goNext()
+  }
+
+  const handlePointerDown = (x: number) => {
+    pointerStartX.current = x
+  }
+
+  const handlePointerUp = (x: number) => {
+    if (pointerStartX.current === null || cards.length <= 1) return
+    const delta = x - pointerStartX.current
+    pointerStartX.current = null
+    if (delta > 55) goPrev()
+    else if (delta < -55) goNext()
+  }
+
   if (!user) return null
 
   const cardholderName = `${user.firstName} ${user.lastName}`.toUpperCase()
   const totalLimit = cards.reduce((sum, c) => sum + (c.creditLimit ?? 0), 0)
   const activeCount = cards.filter((c) => c.status === 'ACTIVE').length
-  const [featuredCard, ...otherCards] = cards
 
   return (
     <PortalLayout>
@@ -230,8 +278,8 @@ export function CardsPage() {
                 Your Credit Cards
               </h1>
               <p className="mt-2.5 max-w-xl text-sm text-white/65">
-                Manage your issued Zenith cards, track credit limits and PIN
-                activation, or explore premium card tiers.
+                Swipe through your issued Zenith cards, inspect credit limits and
+                PIN activation status, or explore available tiers.
               </p>
             </div>
 
@@ -306,16 +354,48 @@ export function CardsPage() {
           </div>
         )}
 
-        {/* Issued Cards Showcase */}
-        <section className="space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-[11px] font-bold tracking-[0.18em] text-white/55 uppercase">
-              Issued to {cardholderName}
-            </h2>
-            <span className="inline-flex items-center gap-1.5 text-xs text-white/45">
-              <Wifi className="h-3.5 w-3.5 rotate-90 text-[#E8631A]" />
-              Interactive 3D cards · Move cursor to tilt
-            </span>
+        {/* Swipeable Owned Cards Deck */}
+        <section className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <h2 className="text-[11px] font-bold tracking-[0.18em] text-white/55 uppercase">
+                Owned Cards ({cards.length})
+              </h2>
+              {cards.length > 1 && (
+                <span className="rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-[11px] font-bold text-white/80">
+                  Card {activeIndex + 1} of {cards.length}
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="hidden items-center gap-1.5 text-xs text-white/45 sm:inline-flex">
+                <Wifi className="h-3.5 w-3.5 rotate-90 text-[#E8631A]" />
+                {cards.length > 1
+                  ? 'Swipe or drag card deck to switch'
+                  : 'Hover over card for 3D tilt'}
+              </span>
+              {cards.length > 1 && (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={goPrev}
+                    aria-label="Previous card"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-white transition-colors hover:border-[#E8631A] hover:text-[#E8631A]"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={goNext}
+                    aria-label="Next card"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-white transition-colors hover:border-[#E8631A] hover:text-[#E8631A]"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
 
           {loading ? (
@@ -341,191 +421,49 @@ export function CardsPage() {
               </Link>
             </div>
           ) : (
-            <>
-              {/* Featured Primary Card */}
-              {featuredCard && (
-                <article className="relative overflow-hidden rounded-3xl border border-white/15 bg-gradient-to-br from-[#0D1829] via-[#122036] to-[#09111E] p-6 shadow-2xl sm:p-8">
-                  <div
-                    className="pointer-events-none absolute -top-24 -left-24 h-72 w-72 rounded-full blur-[110px]"
-                    style={{
-                      background:
-                        featuredCard.cardType === 'GOLD'
-                          ? 'radial-gradient(circle, rgba(233,185,91,0.22) 0%, transparent 70%)'
-                          : featuredCard.cardType === 'PLATINUM'
-                            ? 'radial-gradient(circle, rgba(203,213,225,0.2) 0%, transparent 70%)'
-                            : 'radial-gradient(circle, rgba(232,99,26,0.25) 0%, transparent 70%)',
-                    }}
-                    aria-hidden="true"
-                  />
-
-                  <div className="relative grid items-center gap-8 lg:grid-cols-12">
-                    {/* Large Interactive 3D Card */}
-                    <div className="mx-auto w-full max-w-[400px] lg:col-span-5">
-                      <CreditCardVisual
-                        variant={toVisualVariant(featuredCard.cardType)}
-                        maskedNumber={
-                          featuredCard.maskedCardNumber ||
-                          `4532  ••••  ••••  ${featuredCard.lastFour}`
-                        }
-                        cardholderLabel={cardholderName}
-                        interactive
-                      />
-                    </div>
-
-                    {/* Glassmorphic Details Panel */}
-                    <div className="space-y-6 lg:col-span-7">
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div>
-                          <p className="text-[10.5px] font-bold tracking-[0.16em] text-[#FFB380] uppercase">
-                            Primary Card
-                          </p>
-                          <h3 className="mt-1 text-2xl font-extrabold tracking-tight text-white">
-                            Zenith {featuredCard.cardType}
-                          </h3>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span
-                            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
-                              featuredCard.status === 'ACTIVE'
-                                ? 'bg-[#0E7A4D]/25 text-[#34D399] ring-1 ring-[#34D399]/35'
-                                : 'bg-[#E8631A]/20 text-[#FFB380] ring-1 ring-[#E8631A]/40'
-                            }`}
-                          >
-                            {featuredCard.status === 'ACTIVE' ? (
-                              <CheckCircle2 className="h-3.5 w-3.5" />
-                            ) : (
-                              <Clock className="h-3.5 w-3.5" />
-                            )}
-                            {featuredCard.status === 'ACTIVE'
-                              ? 'Active & Ready'
-                              : 'Pending PIN Activation'}
-                          </span>
-
-                          {featuredCard.pinLocked && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-red-500/20 px-3 py-1 text-xs font-bold text-red-300 ring-1 ring-red-400/35">
-                              <Lock className="h-3 w-3" />
-                              PIN Locked
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Credit Limit Progress Bar */}
-                      <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-                        <div className="flex items-baseline justify-between gap-2">
-                          <span className="text-xs font-medium text-white/60">
-                            Available Credit Limit
-                          </span>
-                          <span className="tabular-nums text-xl font-extrabold text-white">
-                            {formatMoney(
-                              featuredCard.creditLimit,
-                              featuredCard.currency,
-                            )}
-                          </span>
-                        </div>
-                        <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-white/10">
-                          <div
-                            className="h-full rounded-full bg-gradient-to-r from-[#E8631A] to-[#FFB380]"
-                            style={{ width: '100%' }}
-                          />
-                        </div>
-                        <p className="mt-2 text-[11px] text-white/45">
-                          100% available · Contactless & online payments enabled
-                        </p>
-                      </div>
-
-                      {/* Metadata Grid */}
-                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                        <div className="rounded-xl border border-white/10 bg-white/[0.02] px-3.5 py-2.5">
-                          <p className="text-[10px] font-semibold tracking-wider text-white/45 uppercase">
-                            Card Number
-                          </p>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              void navigator.clipboard?.writeText(
-                                featuredCard.lastFour,
-                              )
-                              showToast(
-                                `Copied ending digits ${featuredCard.lastFour}`,
-                                'info',
-                              )
-                            }}
-                            className="tabular-nums mt-1 inline-flex items-center gap-1.5 font-mono text-xs font-bold text-white hover:text-[#E8631A]"
-                          >
-                            •••• {featuredCard.lastFour}
-                            <Copy className="h-3 w-3 opacity-60" />
-                          </button>
-                        </div>
-
-                        <div className="rounded-xl border border-white/10 bg-white/[0.02] px-3.5 py-2.5">
-                          <p className="inline-flex items-center gap-1 text-[10px] font-semibold tracking-wider text-white/45 uppercase">
-                            <Calendar className="h-3 w-3" />
-                            Issued
-                          </p>
-                          <p className="mt-1 text-xs font-bold text-white">
-                            {formatDate(featuredCard.issuedAt)}
-                          </p>
-                        </div>
-
-                        <div className="col-span-2 rounded-xl border border-white/10 bg-white/[0.02] px-3.5 py-2.5 sm:col-span-1">
-                          <p className="inline-flex items-center gap-1 text-[10px] font-semibold tracking-wider text-white/45 uppercase">
-                            <ShieldCheck className="h-3 w-3" />
-                            Activated
-                          </p>
-                          <p className="mt-1 text-xs font-bold text-[#34D399]">
-                            {featuredCard.activatedAt
-                              ? formatDate(featuredCard.activatedAt)
-                              : 'Awaiting PIN'}
-                          </p>
-                        </div>
-                      </div>
-
-                      {/* Actions */}
-                      <div className="flex flex-wrap items-center gap-3 pt-1">
-                        {featuredCard.status !== 'ACTIVE' ? (
-                          <Link
-                            to="/activate-pin"
-                            className="inline-flex items-center gap-2 rounded-xl bg-[#E8631A] px-5 py-2.5 text-xs font-semibold text-white shadow-lg shadow-[#E8631A]/25 transition-colors hover:bg-[#C95212]"
-                          >
-                            <KeyRound className="h-4 w-4" />
-                            Set First-Time PIN
-                          </Link>
-                        ) : (
-                          <Link
-                            to="/activate-pin"
-                            className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/5 px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:border-[#E8631A] hover:text-[#E8631A]"
-                          >
-                            <KeyRound className="h-4 w-4" />
-                            Manage Card PIN
-                          </Link>
-                        )}
-                        <Link
-                          to="/audit-log"
-                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/65 hover:text-white"
-                        >
-                          View Card Activity
-                          <ArrowRight className="h-3.5 w-3.5" />
-                        </Link>
-                      </div>
-                    </div>
-                  </div>
-                </article>
-              )}
-
-              {/* Additional Issued Cards */}
-              {otherCards.length > 0 && (
-                <div className="grid gap-6 lg:grid-cols-2">
-                  {otherCards.map((card) => {
+            <div className="space-y-4">
+              {/* Swipe Container */}
+              <div
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (cards.length <= 1) return
+                  if (e.key === 'ArrowLeft') goPrev()
+                  if (e.key === 'ArrowRight') goNext()
+                }}
+                onTouchStart={handleTouchStart}
+                onTouchEnd={handleTouchEnd}
+                onMouseDown={(e) => handlePointerDown(e.clientX)}
+                onMouseUp={(e) => handlePointerUp(e.clientX)}
+                className="overflow-hidden rounded-3xl border border-white/15 bg-gradient-to-br from-[#0D1829] via-[#122036] to-[#09111E] shadow-2xl select-none focus:ring-2 focus:ring-[#E8631A]/50 focus:outline-none"
+              >
+                <div
+                  className="flex transition-transform duration-500 ease-out"
+                  style={{
+                    transform: `translateX(-${activeIndex * 100}%)`,
+                  }}
+                >
+                  {cards.map((card, idx) => {
                     const isActive = card.status === 'ACTIVE'
                     return (
                       <article
                         key={card.id}
-                        className="rounded-2xl border border-white/12 bg-[#0B1422] p-6 transition-colors hover:border-[#E8631A]/45"
+                        className="relative w-full shrink-0 p-6 sm:p-8"
                       >
-                        <div className="grid items-center gap-6 sm:grid-cols-12">
-                          <div className="sm:col-span-6">
+                        <div
+                          className="pointer-events-none absolute -top-24 -left-24 h-72 w-72 rounded-full blur-[110px]"
+                          style={{
+                            background:
+                              card.cardType === 'GOLD'
+                                ? 'radial-gradient(circle, rgba(233,185,91,0.22) 0%, transparent 70%)'
+                                : card.cardType === 'PLATINUM'
+                                  ? 'radial-gradient(circle, rgba(203,213,225,0.2) 0%, transparent 70%)'
+                                  : 'radial-gradient(circle, rgba(232,99,26,0.25) 0%, transparent 70%)',
+                          }}
+                          aria-hidden="true"
+                        />
+
+                        <div className="relative grid items-center gap-8 lg:grid-cols-12">
+                          <div className="mx-auto w-full max-w-[400px] lg:col-span-5">
                             <CreditCardVisual
                               variant={toVisualVariant(card.cardType)}
                               maskedNumber={
@@ -533,65 +471,196 @@ export function CardsPage() {
                                 `4532  ••••  ••••  ${card.lastFour}`
                               }
                               cardholderLabel={cardholderName}
-                              compact
                               interactive
                             />
                           </div>
 
-                          <div className="space-y-3 sm:col-span-6">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="text-sm font-extrabold text-white">
-                                Zenith {card.cardType}
-                              </span>
-                              <span
-                                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                                  isActive
-                                    ? 'bg-[#0E7A4D]/25 text-[#34D399]'
-                                    : 'bg-[#E8631A]/20 text-[#FFB380]'
-                                }`}
-                              >
-                                {isActive ? 'Active' : 'Pending PIN'}
-                              </span>
+                          <div className="space-y-6 lg:col-span-7">
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                              <div>
+                                <p className="text-[10.5px] font-bold tracking-[0.16em] text-[#FFB380] uppercase">
+                                  Card {idx + 1} of {cards.length}
+                                </p>
+                                <h3 className="mt-1 text-2xl font-extrabold tracking-tight text-white">
+                                  Zenith {card.cardType}
+                                </h3>
+                              </div>
+
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span
+                                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
+                                    isActive
+                                      ? 'bg-[#0E7A4D]/25 text-[#34D399] ring-1 ring-[#34D399]/35'
+                                      : 'bg-[#E8631A]/20 text-[#FFB380] ring-1 ring-[#E8631A]/40'
+                                  }`}
+                                >
+                                  {isActive ? (
+                                    <CheckCircle2 className="h-3.5 w-3.5" />
+                                  ) : (
+                                    <Clock className="h-3.5 w-3.5" />
+                                  )}
+                                  {isActive
+                                    ? 'Active & Ready'
+                                    : 'Pending PIN Activation'}
+                                </span>
+
+                                {card.pinLocked && (
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-red-500/20 px-3 py-1 text-xs font-bold text-red-300 ring-1 ring-red-400/35">
+                                    <Lock className="h-3 w-3" />
+                                    PIN Locked
+                                  </span>
+                                )}
+                              </div>
                             </div>
 
-                            <div className="space-y-1.5 text-xs">
-                              <div className="flex justify-between">
-                                <span className="text-white/50">Ending</span>
-                                <span className="font-mono font-bold text-white">
-                                  •••• {card.lastFour}
+                            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                              <div className="flex items-baseline justify-between gap-2">
+                                <span className="text-xs font-medium text-white/60">
+                                  Available Credit Limit
                                 </span>
-                              </div>
-                              <div className="flex justify-between">
-                                <span className="text-white/50">Limit</span>
-                                <span className="font-bold text-white">
+                                <span className="tabular-nums text-xl font-extrabold text-white">
                                   {formatMoney(card.creditLimit, card.currency)}
                                 </span>
                               </div>
-                              <div className="flex justify-between">
-                                <span className="text-white/50">Issued</span>
-                                <span className="text-white/80">
+                              <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-white/10">
+                                <div
+                                  className="h-full rounded-full bg-gradient-to-r from-[#E8631A] to-[#FFB380]"
+                                  style={{ width: '100%' }}
+                                />
+                              </div>
+                              <p className="mt-2 text-[11px] text-white/45">
+                                100% available · Contactless & online payments
+                                enabled
+                              </p>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                              <div className="rounded-xl border border-white/10 bg-white/[0.02] px-3.5 py-2.5">
+                                <p className="text-[10px] font-semibold tracking-wider text-white/45 uppercase">
+                                  Card Number
+                                </p>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    void navigator.clipboard?.writeText(
+                                      card.lastFour,
+                                    )
+                                    showToast(
+                                      `Copied ending digits ${card.lastFour}`,
+                                      'info',
+                                    )
+                                  }}
+                                  className="tabular-nums mt-1 inline-flex items-center gap-1.5 font-mono text-xs font-bold text-white hover:text-[#E8631A]"
+                                >
+                                  •••• {card.lastFour}
+                                  <Copy className="h-3 w-3 opacity-60" />
+                                </button>
+                              </div>
+
+                              <div className="rounded-xl border border-white/10 bg-white/[0.02] px-3.5 py-2.5">
+                                <p className="inline-flex items-center gap-1 text-[10px] font-semibold tracking-wider text-white/45 uppercase">
+                                  <Calendar className="h-3 w-3" />
+                                  Issued
+                                </p>
+                                <p className="mt-1 text-xs font-bold text-white">
                                   {formatDate(card.issuedAt)}
-                                </span>
+                                </p>
+                              </div>
+
+                              <div className="col-span-2 rounded-xl border border-white/10 bg-white/[0.02] px-3.5 py-2.5 sm:col-span-1">
+                                <p className="inline-flex items-center gap-1 text-[10px] font-semibold tracking-wider text-white/45 uppercase">
+                                  <ShieldCheck className="h-3 w-3" />
+                                  Activated
+                                </p>
+                                <p className="mt-1 text-xs font-bold text-[#34D399]">
+                                  {card.activatedAt
+                                    ? formatDate(card.activatedAt)
+                                    : 'Awaiting PIN'}
+                                </p>
                               </div>
                             </div>
 
-                            {!isActive && (
+                            <div className="flex flex-wrap items-center gap-3 pt-1">
                               <Link
                                 to="/activate-pin"
-                                className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#E8631A] px-3 py-2 text-xs font-semibold text-white hover:bg-[#C95212]"
+                                className={
+                                  !isActive
+                                    ? 'inline-flex items-center gap-2 rounded-xl bg-[#E8631A] px-5 py-2.5 text-xs font-semibold text-white shadow-lg shadow-[#E8631A]/25 transition-colors hover:bg-[#C95212]'
+                                    : 'inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/5 px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:border-[#E8631A] hover:text-[#E8631A]'
+                                }
                               >
-                                <KeyRound className="h-3.5 w-3.5" />
-                                Set PIN
+                                <KeyRound className="h-4 w-4" />
+                                {!isActive
+                                  ? 'Set First-Time PIN'
+                                  : 'Manage Card PIN'}
                               </Link>
-                            )}
+                              <Link
+                                to="/audit-log"
+                                className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/65 hover:text-white"
+                              >
+                                View Card Activity
+                                <ArrowRight className="h-3.5 w-3.5" />
+                              </Link>
+                            </div>
                           </div>
                         </div>
                       </article>
                     )
                   })}
                 </div>
+              </div>
+
+              {/* Pagination Dots & Quick-Select Strip */}
+              {cards.length > 1 && (
+                <div className="flex flex-col items-center gap-4">
+                  <div className="flex items-center gap-2">
+                    {cards.map((card, idx) => (
+                      <button
+                        key={card.id}
+                        type="button"
+                        onClick={() => setActiveIndex(idx)}
+                        aria-label={`View card ${idx + 1}`}
+                        className={`h-2 rounded-full transition-all ${
+                          idx === activeIndex
+                            ? 'w-7 bg-[#E8631A]'
+                            : 'w-2 bg-white/25 hover:bg-white/45'
+                        }`}
+                      />
+                    ))}
+                  </div>
+
+                  <div className="grid w-full gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    {cards.map((card, idx) => {
+                      const selected = idx === activeIndex
+                      return (
+                        <button
+                          key={card.id}
+                          type="button"
+                          onClick={() => setActiveIndex(idx)}
+                          className={`flex items-center justify-between rounded-xl border px-4 py-3 text-left transition-all ${
+                            selected
+                              ? 'border-[#E8631A] bg-[#E8631A]/12 text-white'
+                              : 'border-white/10 bg-[#0B1422] text-white/70 hover:border-white/25 hover:text-white'
+                          }`}
+                        >
+                          <div>
+                            <p className="text-xs font-extrabold uppercase">
+                              Zenith {card.cardType}
+                            </p>
+                            <p className="tabular-nums mt-0.5 font-mono text-[11px] text-white/55">
+                              •••• {card.lastFour}
+                            </p>
+                          </div>
+                          <span className="tabular-nums text-xs font-bold text-[#FFB380]">
+                            {formatMoney(card.creditLimit, card.currency)}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
               )}
-            </>
+            </div>
           )}
         </section>
 
