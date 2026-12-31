@@ -22,7 +22,6 @@ export function LoginPage() {
   const [formError, setFormError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
-  /* Single-step login matching Auth-Branch API_DOCUMENTATION.md */
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setFormError(null)
@@ -48,9 +47,7 @@ export function LoginPage() {
       navigate(redirectTo, { replace: true })
     } catch (err) {
       if (err instanceof ApiError) {
-        if (err.body.validationErrors) {
-          setErrors(err.body.validationErrors)
-        }
+        if (err.body.validationErrors) setErrors(err.body.validationErrors)
         setFormError(
           err.status === 401
             ? 'Invalid user ID or password'
@@ -64,25 +61,19 @@ export function LoginPage() {
     }
   }
 
-  const handleEnterDemo = () => {
-    enterDemoMode()
-    showToast('Entered UI Demo Mode — explore all 4 flows!', 'info')
-    navigate(redirectTo, { replace: true })
-  }
-
   return (
     <AuthLayout
       title="Customer Login"
       subtitle="Sign in with your Bank Zenith User ID (BZXXXXXX) and password."
-      panelHeading="Welcome back to your credit card portal."
-      panelDescription="Apply for a credit card, view your credit rating & decision, activate your card with first-time PIN setup, and inspect the audit trail."
+      panelHeading="Welcome back."
+      panelDescription="Track your credit rating, inspect your issued virtual card, activate your PIN, and review the full audit trail."
     >
       {formError && (
         <div
-          className="mb-4 flex items-start gap-2.5 rounded-xl border border-[#B42318]/25 bg-[#FEF3F2] px-3.5 py-3 text-xs font-medium text-[#B42318]"
+          className="mb-4 flex items-start gap-2.5 rounded-lg border border-[#E8631A]/45 bg-[#E8631A]/12 px-3.5 py-3 text-xs font-medium text-white"
           role="alert"
         >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#E8631A]" />
           <span>{formError}</span>
         </div>
       )}
@@ -91,7 +82,7 @@ export function LoginPage() {
         <div>
           <label
             htmlFor="login-user-id"
-            className="mb-1.5 block text-xs font-bold tracking-[0.04em] text-[#17243A] uppercase"
+            className="mb-1.5 block text-[11px] font-bold tracking-[0.08em] text-white/75 uppercase"
           >
             User ID
           </label>
@@ -105,14 +96,11 @@ export function LoginPage() {
               setUserId(e.target.value.toUpperCase())
               if (errors.userId) setErrors((prev) => ({ ...prev, userId: '' }))
             }}
-            className={`w-full rounded-lg border px-3.5 py-2.5 text-sm text-[#17243A] transition-colors outline-none placeholder:text-slate-400 focus:border-[#F36F21] focus:ring-2 focus:ring-[#F36F21]/15 ${
-              errors.userId ? 'border-[#B42318]' : 'border-[#D5DCE6]'
-            }`}
-            aria-invalid={Boolean(errors.userId)}
+            className={`bz-input ${errors.userId ? 'bz-input-error' : ''}`}
           />
           {errors.userId && (
-            <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-[#B42318]">
-              <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <p className="mt-1.5 flex items-center gap-1.5 text-xs text-[#E8631A]">
+              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
               {errors.userId}
             </p>
           )}
@@ -122,15 +110,15 @@ export function LoginPage() {
           <div className="mb-1.5 flex items-center justify-between gap-2">
             <label
               htmlFor="login-password"
-              className="text-xs font-bold tracking-[0.04em] text-[#17243A] uppercase"
+              className="text-[11px] font-bold tracking-[0.08em] text-white/75 uppercase"
             >
               Password
             </label>
             <Link
               to="/forgot-password"
-              className="text-xs font-semibold text-[#F36F21] hover:text-[#D95E16]"
+              className="text-xs font-semibold text-[#E8631A] hover:underline"
             >
-              Forgot Password?
+              Forgot password?
             </Link>
           </div>
           <div className="relative">
@@ -142,31 +130,22 @@ export function LoginPage() {
               value={password}
               onChange={(e) => {
                 setPassword(e.target.value)
-                if (errors.password) {
-                  setErrors((prev) => ({ ...prev, password: '' }))
-                }
+                if (errors.password) setErrors((prev) => ({ ...prev, password: '' }))
               }}
-              className={`w-full rounded-lg border px-3.5 py-2.5 pr-11 text-sm text-[#17243A] transition-colors outline-none placeholder:text-slate-400 focus:border-[#F36F21] focus:ring-2 focus:ring-[#F36F21]/15 ${
-                errors.password ? 'border-[#B42318]' : 'border-[#D5DCE6]'
-              }`}
-              aria-invalid={Boolean(errors.password)}
+              className={`bz-input pr-11 ${errors.password ? 'bz-input-error' : ''}`}
             />
             <button
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
-              className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-1 text-[#526074] hover:text-[#17243A]"
+              className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-1 text-white/55 hover:text-white"
               aria-label={showPassword ? 'Hide password' : 'Show password'}
             >
-              {showPassword ? (
-                <EyeOff className="h-4 w-4" />
-              ) : (
-                <Eye className="h-4 w-4" />
-              )}
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
           </div>
           {errors.password && (
-            <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-[#B42318]">
-              <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <p className="mt-1.5 flex items-center gap-1.5 text-xs text-[#E8631A]">
+              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
               {errors.password}
             </p>
           )}
@@ -175,40 +154,41 @@ export function LoginPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#F36F21] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#D95E16] disabled:cursor-not-allowed disabled:opacity-70"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#E8631A] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#C95212] disabled:opacity-65"
         >
-          {submitting && (
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          )}
-          {submitting ? 'Signing In…' : 'Login'}
+          {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+          {submitting ? 'Signing in…' : 'Log in'}
         </button>
 
-        {/* Quick UI Demo Mode launcher */}
         <div className="relative flex items-center py-1">
-          <div className="flex-1 border-t border-[#E3E8EF]" />
-          <span className="mx-3 text-[11px] font-semibold text-[#526074] uppercase">
+          <div className="flex-1 border-t border-white/15" />
+          <span className="mx-3 text-[10.5px] font-semibold tracking-[0.12em] text-white/45 uppercase">
             or preview without backend
           </span>
-          <div className="flex-1 border-t border-[#E3E8EF]" />
+          <div className="flex-1 border-t border-white/15" />
         </div>
 
         <button
           type="button"
-          onClick={handleEnterDemo}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#17243A] bg-white px-5 py-2.5 text-sm font-bold text-[#17243A] transition-colors hover:bg-[#17243A] hover:text-white"
+          onClick={() => {
+            enterDemoMode()
+            showToast('Entered UI Demo Mode.', 'info')
+            navigate(redirectTo, { replace: true })
+          }}
+          className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-white/25 bg-white/5 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:border-[#E8631A] hover:bg-white/10"
         >
-          <Sparkles className="h-4 w-4 text-[#F36F21]" aria-hidden="true" />
+          <Sparkles className="h-4 w-4 text-[#E8631A]" />
           Explore UI Demo Mode
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          <ArrowRight className="h-4 w-4" />
         </button>
 
-        <p className="pt-2 text-center text-sm text-[#526074]">
+        <p className="pt-2 text-center text-sm text-white/60">
           New to Bank Zenith?{' '}
           <Link
             to="/signup"
-            className="font-bold text-[#17243A] underline decoration-[#F36F21] decoration-2 underline-offset-4 hover:text-[#F36F21]"
+            className="font-bold text-white underline decoration-[#E8631A] decoration-2 underline-offset-4 hover:text-[#E8631A]"
           >
-            Open an Account
+            Open an account
           </Link>
         </p>
       </form>

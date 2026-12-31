@@ -37,10 +37,13 @@ const SAMPLE_PROFILES: Array<{
     label: 'Platinum Path',
     badge: 'Score 500',
     patch: {
-      employmentStatus: 'SALARIED',
+      dateOfBirth: '1994-05-12',
+      employmentStatus: 'EMPLOYED',
       employerName: 'Vertex Global Systems',
-      annualSalaryUsd: 245000,
-      existingCardCount: 1,
+      occupation: 'Engineering Lead',
+      annualSalary: 245000,
+      salaryCurrency: 'USD',
+      existingCreditCardCount: 1,
       documentType: 'PASSPORT',
       documentNumber: 'P7849201',
     },
@@ -49,10 +52,13 @@ const SAMPLE_PROFILES: Array<{
     label: 'Gold Path',
     badge: 'Score 300',
     patch: {
-      employmentStatus: 'SALARIED',
+      dateOfBirth: '1992-08-21',
+      employmentStatus: 'EMPLOYED',
       employerName: 'Horizon Cloud Labs',
-      annualSalaryUsd: 110000,
-      existingCardCount: 2,
+      occupation: 'Product Manager',
+      annualSalary: 110000,
+      salaryCurrency: 'USD',
+      existingCreditCardCount: 2,
       documentType: 'NATIONAL_ID',
       documentNumber: 'NID904812',
     },
@@ -61,24 +67,30 @@ const SAMPLE_PROFILES: Array<{
     label: 'Visa Path',
     badge: 'Score 150',
     patch: {
-      employmentStatus: 'SALARIED',
+      dateOfBirth: '1998-02-17',
+      employmentStatus: 'EMPLOYED',
       employerName: 'Atlas FinTech',
-      annualSalaryUsd: 85000,
-      existingCardCount: 0,
-      documentType: 'DRIVERS_LICENSE',
-      documentNumber: 'DL442908',
+      occupation: 'Software Engineer',
+      annualSalary: 85000,
+      salaryCurrency: 'USD',
+      existingCreditCardCount: 0,
+      documentType: 'PAN',
+      documentNumber: 'ABCDE1234F',
     },
   },
   {
     label: 'Docs Required',
     badge: 'Score 50',
     patch: {
-      employmentStatus: 'CONTRACTOR',
+      dateOfBirth: '2001-11-04',
+      employmentStatus: 'SELF_EMPLOYED',
       employerName: 'Independent Studio',
-      annualSalaryUsd: 38000,
-      existingCardCount: 0,
-      documentType: 'NATIONAL_ID',
-      documentNumber: 'NID331709',
+      occupation: 'Designer',
+      annualSalary: 38000,
+      salaryCurrency: 'USD',
+      existingCreditCardCount: 0,
+      documentType: 'DRIVERS_LICENSE',
+      documentNumber: 'DL442908',
     },
   },
 ]
@@ -93,12 +105,15 @@ export function ApplyCardPage() {
     firstName: user?.firstName ?? '',
     lastName: user?.lastName ?? '',
     email: user?.email ?? '',
-    mobileNumber: user?.mobileNumber ?? '',
+    phoneNumber: user?.mobileNumber ?? '',
+    dateOfBirth: '1996-01-15',
     address: user?.address ?? '',
-    employmentStatus: 'SALARIED',
+    employmentStatus: 'EMPLOYED',
     employerName: '',
-    annualSalaryUsd: 95000,
-    existingCardCount: 0,
+    occupation: '',
+    annualSalary: 95000,
+    salaryCurrency: 'USD',
+    existingCreditCardCount: 0,
     documentType: 'PASSPORT',
     documentNumber: '',
   })
@@ -129,29 +144,35 @@ export function ApplyCardPage() {
 
   const validateStep1 = () => {
     const next: Record<string, string> = {}
-    if (form.firstName.trim().length < 2) next.firstName = 'Required (min 2 chars).'
-    if (form.lastName.trim().length < 1) next.lastName = 'Required.'
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+    if (form.firstName.trim().length < 1 || form.firstName.trim().length > 100) {
+      next.firstName = 'Required (1–100 chars).'
+    }
+    if (form.lastName.trim().length < 1 || form.lastName.trim().length > 100) {
+      next.lastName = 'Required (1–100 chars).'
+    }
+    if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
       next.email = 'Valid email required.'
     }
-    if (!/^[+]?[0-9]{10,15}$/.test(form.mobileNumber.trim())) {
-      next.mobileNumber = 'Enter 10–15 digits.'
+    if (!/^[+]?[0-9\-()\s]{7,25}$/.test(form.phoneNumber.trim())) {
+      next.phoneNumber = 'Invalid phone format.'
     }
-    if (form.address.trim().length < 5) next.address = 'Address required.'
+    if (form.dateOfBirth && new Date(form.dateOfBirth) >= new Date()) {
+      next.dateOfBirth = 'Date of birth must be in the past.'
+    }
     setErrors(next)
     return Object.keys(next).length === 0
   }
 
   const validateStep2 = () => {
     const next: Record<string, string> = {}
-    if (form.employerName.trim().length < 2) {
-      next.employerName = 'Enter your employer or business name.'
+    if (!Number.isFinite(form.annualSalary) || form.annualSalary < 0) {
+      next.annualSalary = 'Must not be negative.'
     }
-    if (!Number.isFinite(form.annualSalaryUsd) || form.annualSalaryUsd < 0) {
-      next.annualSalaryUsd = 'Enter a valid annual salary in USD.'
+    if (!/^[A-Z]{3}$/.test(form.salaryCurrency.trim().toUpperCase())) {
+      next.salaryCurrency = 'Use 3-letter ISO code (e.g. USD).'
     }
-    if (!Number.isInteger(form.existingCardCount) || form.existingCardCount < 0) {
-      next.existingCardCount = 'Enter 0 or more.'
+    if (!Number.isInteger(form.existingCreditCardCount) || form.existingCreditCardCount < 0) {
+      next.existingCreditCardCount = 'Enter 0 or more.'
     }
     setErrors(next)
     return Object.keys(next).length === 0
@@ -159,9 +180,9 @@ export function ApplyCardPage() {
 
   const validateStep3 = () => {
     const next: Record<string, string> = {}
-    if (!/^[A-Za-z0-9-]{5,25}$/.test(form.documentNumber.trim())) {
-      next.documentNumber =
-        'Enter 5–25 alphanumeric characters (letters, digits, or -).'
+    const doc = form.documentNumber.trim()
+    if (doc.length < 4 || doc.length > 50) {
+      next.documentNumber = 'Must be 4–50 characters.'
     }
     setErrors(next)
     return Object.keys(next).length === 0
@@ -180,6 +201,7 @@ export function ApplyCardPage() {
     window.setTimeout(() => {
       const record = submitApplication({
         ...form,
+        salaryCurrency: form.salaryCurrency.trim().toUpperCase(),
         documentNumber: form.documentNumber.trim().toUpperCase(),
       })
       setResult(record)
@@ -190,7 +212,7 @@ export function ApplyCardPage() {
           : 'Additional documents requested (Score 50).',
         record.decision === 'APPROVED' ? 'success' : 'info',
       )
-    }, 1150)
+    }, 1050)
   }
 
   const copyText = (value: string, label: string) => {
@@ -198,22 +220,16 @@ export function ApplyCardPage() {
     showToast(`${label} copied.`, 'success')
   }
 
-  const inputClass = (field: string) =>
-    `w-full rounded-lg border px-3.5 py-2.5 text-sm text-[#17243A] transition-colors outline-none placeholder:text-slate-400 focus:border-[#F36F21] focus:ring-2 focus:ring-[#F36F21]/15 ${
-      errors[field] ? 'border-[#B42318]' : 'border-[#D5DCE6]'
-    }`
-
   return (
     <PortalLayout>
       <div className="mx-auto max-w-4xl">
-        {/* Header */}
-        <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-white/15 pb-5">
           <div>
-            <p className="text-[11px] font-bold tracking-[0.14em] text-[#F36F21] uppercase">
-              Flow 1 → Flow 3 · Credit Card Application
+            <p className="text-[10.5px] font-semibold tracking-[0.2em] text-white/50 uppercase">
+              Flow 1 → Flow 3
             </p>
-            <h1 className="mt-1 text-2xl font-extrabold text-[#17243A] sm:text-3xl">
-              Apply for a Bank Zenith Card
+            <h1 className="mt-1.5 text-[clamp(1.9rem,4vw,2.7rem)] leading-[0.95] font-extrabold tracking-[-0.04em] text-white uppercase">
+              Apply For <span className="text-[#E8631A]">A Card.</span>
             </h1>
           </div>
 
@@ -224,9 +240,9 @@ export function ApplyCardPage() {
                   key={sample.label}
                   type="button"
                   onClick={() => applySample(sample.patch, sample.label)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#E3E8EF] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#17243A] transition-colors hover:border-[#F36F21] hover:text-[#F36F21]"
+                  className="inline-flex items-center gap-1 rounded-md border border-white/15 bg-[#0B1422] px-2.5 py-1.5 text-[11px] font-semibold text-white/80 transition-colors hover:border-[#E8631A] hover:text-white"
                 >
-                  <Sparkles className="h-3 w-3 text-[#F36F21]" />
+                  <Sparkles className="h-3 w-3 text-[#E8631A]" />
                   {sample.badge}
                 </button>
               ))}
@@ -234,161 +250,134 @@ export function ApplyCardPage() {
           )}
         </div>
 
-        {/* Step indicator */}
         {typeof step === 'number' && (
-          <div className="mt-6 grid grid-cols-3 gap-2.5">
+          <div className="mt-5 flex gap-6 border-b border-white/15 text-[11px] font-bold tracking-[0.12em] uppercase">
             {[
-              { n: 1, title: 'Basic Details' },
-              { n: 2, title: 'Employment & Cards' },
-              { n: 3, title: 'Identity & Submit' },
-            ].map((s) => {
-              const active = step === s.n
-              const done = step > s.n
-              return (
-                <div
-                  key={s.n}
-                  className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-3 text-xs font-bold ${
-                    active
-                      ? 'border-[#17243A] bg-[#17243A] text-white'
-                      : done
-                        ? 'border-[#0E7A4D]/30 bg-[#ECFDF5] text-[#0E7A4D]'
-                        : 'border-[#E3E8EF] bg-white text-[#526074]'
-                  }`}
-                >
-                  <span
-                    className={`tabular-nums flex h-6 w-6 shrink-0 items-center justify-center rounded-md ${
-                      active
-                        ? 'bg-[#F36F21] text-white'
-                        : done
-                          ? 'bg-[#0E7A4D] text-white'
-                          : 'bg-[#F6F7F9] text-[#17243A]'
-                    }`}
-                  >
-                    {s.n}
-                  </span>
-                  <span className="truncate">{s.title}</span>
-                </div>
-              )
-            })}
+              { n: 1, title: '01 Customer' },
+              { n: 2, title: '02 Employment' },
+              { n: 3, title: '03 Identity' },
+            ].map((s) => (
+              <span
+                key={s.n}
+                className={`pb-3 ${
+                  step === s.n
+                    ? 'border-b-2 border-[#E8631A] text-white'
+                    : step > s.n
+                      ? 'text-white/80'
+                      : 'text-white/35'
+                }`}
+              >
+                {s.title}
+              </span>
+            ))}
           </div>
         )}
 
-        {/* Form card */}
         {typeof step === 'number' && (
           <form
             onSubmit={handleSubmit}
             noValidate
-            className="animate-panel-in mt-5 rounded-2xl border border-[#E3E8EF] bg-white p-6 shadow-[var(--shadow-card)] sm:p-8"
+            className="animate-panel-in mt-6 rounded-2xl border border-white/12 bg-[#0B1422] p-6 sm:p-8"
           >
             {step === 1 && (
               <div className="space-y-4">
-                <h2 className="text-lg font-extrabold text-[#17243A]">
-                  1. Basic User Information
+                <h2 className="text-base font-bold text-white">
+                  Basic Customer Information
                 </h2>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-[#17243A] uppercase">
+                    <label className="mb-1 block text-[11px] font-bold tracking-[0.06em] text-white/70 uppercase">
                       First Name
                     </label>
                     <input
                       type="text"
                       value={form.firstName}
                       onChange={(e) => update('firstName', e.target.value)}
-                      className={inputClass('firstName')}
+                      className={`bz-input ${errors.firstName ? 'bz-input-error' : ''}`}
                     />
                     {errors.firstName && (
-                      <p className="mt-1 flex items-center gap-1 text-xs text-[#B42318]">
-                        <AlertCircle className="h-3.5 w-3.5" />
-                        {errors.firstName}
-                      </p>
+                      <p className="mt-1 text-xs text-[#E8631A]">{errors.firstName}</p>
                     )}
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-[#17243A] uppercase">
+                    <label className="mb-1 block text-[11px] font-bold tracking-[0.06em] text-white/70 uppercase">
                       Last Name
                     </label>
                     <input
                       type="text"
                       value={form.lastName}
                       onChange={(e) => update('lastName', e.target.value)}
-                      className={inputClass('lastName')}
+                      className={`bz-input ${errors.lastName ? 'bz-input-error' : ''}`}
                     />
                     {errors.lastName && (
-                      <p className="mt-1 flex items-center gap-1 text-xs text-[#B42318]">
-                        <AlertCircle className="h-3.5 w-3.5" />
-                        {errors.lastName}
-                      </p>
+                      <p className="mt-1 text-xs text-[#E8631A]">{errors.lastName}</p>
                     )}
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-[#17243A] uppercase">
+                    <label className="mb-1 block text-[11px] font-bold tracking-[0.06em] text-white/70 uppercase">
                       Email
                     </label>
                     <input
                       type="email"
                       value={form.email}
                       onChange={(e) => update('email', e.target.value)}
-                      className={inputClass('email')}
+                      className={`bz-input ${errors.email ? 'bz-input-error' : ''}`}
                     />
                     {errors.email && (
-                      <p className="mt-1 flex items-center gap-1 text-xs text-[#B42318]">
-                        <AlertCircle className="h-3.5 w-3.5" />
-                        {errors.email}
-                      </p>
+                      <p className="mt-1 text-xs text-[#E8631A]">{errors.email}</p>
                     )}
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-[#17243A] uppercase">
-                      Mobile Number
+                    <label className="mb-1 block text-[11px] font-bold tracking-[0.06em] text-white/70 uppercase">
+                      Phone Number
                     </label>
                     <input
                       type="tel"
-                      value={form.mobileNumber}
-                      onChange={(e) =>
-                        update('mobileNumber', e.target.value.replace(/[^\d+]/g, ''))
-                      }
-                      className={inputClass('mobileNumber')}
+                      value={form.phoneNumber}
+                      onChange={(e) => update('phoneNumber', e.target.value)}
+                      className={`bz-input ${errors.phoneNumber ? 'bz-input-error' : ''}`}
                     />
-                    {errors.mobileNumber && (
-                      <p className="mt-1 flex items-center gap-1 text-xs text-[#B42318]">
-                        <AlertCircle className="h-3.5 w-3.5" />
-                        {errors.mobileNumber}
-                      </p>
+                    {errors.phoneNumber && (
+                      <p className="mt-1 text-xs text-[#E8631A]">{errors.phoneNumber}</p>
                     )}
                   </div>
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-bold text-[#17243A] uppercase">
-                    Residential Address
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={form.address}
-                    onChange={(e) => update('address', e.target.value)}
-                    className={inputClass('address')}
-                  />
-                  {errors.address && (
-                    <p className="mt-1 flex items-center gap-1 text-xs text-[#B42318]">
-                      <AlertCircle className="h-3.5 w-3.5" />
-                      {errors.address}
-                    </p>
-                  )}
+                  <div>
+                    <label className="mb-1 block text-[11px] font-bold tracking-[0.06em] text-white/70 uppercase">
+                      Date of Birth
+                    </label>
+                    <input
+                      type="date"
+                      value={form.dateOfBirth}
+                      onChange={(e) => update('dateOfBirth', e.target.value)}
+                      className={`bz-input ${errors.dateOfBirth ? 'bz-input-error' : ''}`}
+                    />
+                    {errors.dateOfBirth && (
+                      <p className="mt-1 text-xs text-[#E8631A]">{errors.dateOfBirth}</p>
+                    )}
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-bold tracking-[0.06em] text-white/70 uppercase">
+                      Address
+                    </label>
+                    <input
+                      type="text"
+                      value={form.address}
+                      onChange={(e) => update('address', e.target.value)}
+                      className="bz-input"
+                    />
+                  </div>
                 </div>
               </div>
             )}
 
             {step === 2 && (
               <div className="space-y-4">
-                <h2 className="text-lg font-extrabold text-[#17243A]">
-                  2. Employment Information & Credit Profile
+                <h2 className="text-base font-bold text-white">
+                  Employment Details &amp; Existing Cards
                 </h2>
-                <p className="text-xs text-[#526074]">
-                  Used by Flow 2 to calculate your credit score if no existing
-                  score is found.
-                </p>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-[#17243A] uppercase">
+                    <label className="mb-1 block text-[11px] font-bold tracking-[0.06em] text-white/70 uppercase">
                       Employment Status
                     </label>
                     <select
@@ -396,71 +385,90 @@ export function ApplyCardPage() {
                       onChange={(e) =>
                         update('employmentStatus', e.target.value as EmploymentStatus)
                       }
-                      className={inputClass('employmentStatus')}
+                      className="bz-input"
                     >
-                      <option value="SALARIED">Salaried</option>
+                      <option value="EMPLOYED">Employed</option>
                       <option value="SELF_EMPLOYED">Self-Employed</option>
-                      <option value="CONTRACTOR">Contractor</option>
+                      <option value="UNEMPLOYED">Unemployed</option>
+                      <option value="RETIRED">Retired</option>
+                      <option value="STUDENT">Student</option>
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-[#17243A] uppercase">
-                      Employer / Company Name
+                    <label className="mb-1 block text-[11px] font-bold tracking-[0.06em] text-white/70 uppercase">
+                      Employer Name
                     </label>
                     <input
                       type="text"
                       placeholder="Atlas FinTech"
                       value={form.employerName}
                       onChange={(e) => update('employerName', e.target.value)}
-                      className={inputClass('employerName')}
+                      className="bz-input"
                     />
-                    {errors.employerName && (
-                      <p className="mt-1 flex items-center gap-1 text-xs text-[#B42318]">
-                        <AlertCircle className="h-3.5 w-3.5" />
-                        {errors.employerName}
-                      </p>
-                    )}
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-[#17243A] uppercase">
-                      Annual Salary (USD)
+                    <label className="mb-1 block text-[11px] font-bold tracking-[0.06em] text-white/70 uppercase">
+                      Occupation
                     </label>
                     <input
-                      type="number"
-                      min={0}
-                      step={1000}
-                      value={form.annualSalaryUsd}
-                      onChange={(e) =>
-                        update('annualSalaryUsd', Number(e.target.value))
-                      }
-                      className={`${inputClass('annualSalaryUsd')} tabular-nums`}
+                      type="text"
+                      placeholder="Software Engineer"
+                      value={form.occupation}
+                      onChange={(e) => update('occupation', e.target.value)}
+                      className="bz-input"
                     />
-                    {errors.annualSalaryUsd && (
-                      <p className="mt-1 flex items-center gap-1 text-xs text-[#B42318]">
-                        <AlertCircle className="h-3.5 w-3.5" />
-                        {errors.annualSalaryUsd}
-                      </p>
-                    )}
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-[#17243A] uppercase">
-                      Existing Credit Cards Held
+                    <label className="mb-1 block text-[11px] font-bold tracking-[0.06em] text-white/70 uppercase">
+                      Existing Credit Card Count
                     </label>
                     <input
                       type="number"
                       min={0}
                       max={20}
-                      value={form.existingCardCount}
+                      value={form.existingCreditCardCount}
                       onChange={(e) =>
-                        update('existingCardCount', Number(e.target.value))
+                        update('existingCreditCardCount', Number(e.target.value))
                       }
-                      className={`${inputClass('existingCardCount')} tabular-nums`}
+                      className={`bz-input tabular-nums ${errors.existingCreditCardCount ? 'bz-input-error' : ''}`}
                     />
-                    {errors.existingCardCount && (
-                      <p className="mt-1 flex items-center gap-1 text-xs text-[#B42318]">
-                        <AlertCircle className="h-3.5 w-3.5" />
-                        {errors.existingCardCount}
+                    {errors.existingCreditCardCount && (
+                      <p className="mt-1 text-xs text-[#E8631A]">
+                        {errors.existingCreditCardCount}
                       </p>
+                    )}
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-bold tracking-[0.06em] text-white/70 uppercase">
+                      Annual Salary
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      step={1000}
+                      value={form.annualSalary}
+                      onChange={(e) => update('annualSalary', Number(e.target.value))}
+                      className={`bz-input tabular-nums ${errors.annualSalary ? 'bz-input-error' : ''}`}
+                    />
+                    {errors.annualSalary && (
+                      <p className="mt-1 text-xs text-[#E8631A]">{errors.annualSalary}</p>
+                    )}
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-[11px] font-bold tracking-[0.06em] text-white/70 uppercase">
+                      Salary Currency (ISO 3-letter)
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={3}
+                      value={form.salaryCurrency}
+                      onChange={(e) =>
+                        update('salaryCurrency', e.target.value.toUpperCase())
+                      }
+                      className={`bz-input uppercase ${errors.salaryCurrency ? 'bz-input-error' : ''}`}
+                    />
+                    {errors.salaryCurrency && (
+                      <p className="mt-1 text-xs text-[#E8631A]">{errors.salaryCurrency}</p>
                     )}
                   </div>
                 </div>
@@ -469,28 +477,30 @@ export function ApplyCardPage() {
 
             {step === 3 && (
               <div className="space-y-5">
-                <h2 className="text-lg font-extrabold text-[#17243A]">
-                  3. Identity Document & Review
+                <h2 className="text-base font-bold text-white">
+                  Identity Document &amp; Review
                 </h2>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-[#17243A] uppercase">
-                      Identity Document Type
+                    <label className="mb-1 block text-[11px] font-bold tracking-[0.06em] text-white/70 uppercase">
+                      Document Type
                     </label>
                     <select
                       value={form.documentType}
                       onChange={(e) =>
                         update('documentType', e.target.value as DocumentType)
                       }
-                      className={inputClass('documentType')}
+                      className="bz-input"
                     >
                       <option value="PASSPORT">Passport</option>
                       <option value="NATIONAL_ID">National ID</option>
                       <option value="DRIVERS_LICENSE">Driver&apos;s License</option>
+                      <option value="PAN">PAN</option>
+                      <option value="SSN">SSN</option>
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-bold text-[#17243A] uppercase">
+                    <label className="mb-1 block text-[11px] font-bold tracking-[0.06em] text-white/70 uppercase">
                       Document Number
                     </label>
                     <input
@@ -500,55 +510,49 @@ export function ApplyCardPage() {
                       onChange={(e) =>
                         update('documentNumber', e.target.value.toUpperCase())
                       }
-                      className={`${inputClass('documentNumber')} font-mono`}
+                      className={`bz-input font-mono ${errors.documentNumber ? 'bz-input-error' : ''}`}
                     />
                     {errors.documentNumber && (
-                      <p className="mt-1 flex items-center gap-1 text-xs text-[#B42318]">
+                      <p className="mt-1 flex items-center gap-1 text-xs text-[#E8631A]">
                         <AlertCircle className="h-3.5 w-3.5" />
                         {errors.documentNumber}
                       </p>
                     )}
-                    <p className="mt-1 text-[11px] text-[#526074]">
-                      Save this ID — it is required again in Flow 4 (PIN Setup).
+                    <p className="mt-1 text-[11px] text-white/45">
+                      Same type &amp; number are required during Flow 4 PIN setup.
                     </p>
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-[#E3E8EF] bg-[#F6F7F9] p-4 text-xs">
-                  <p className="font-bold text-[#17243A] uppercase">
-                    Application Summary
-                  </p>
-                  <div className="mt-2 grid gap-2 sm:grid-cols-3">
-                    <div>
-                      <span className="text-[#526074]">Applicant:</span>{' '}
-                      <strong className="text-[#17243A]">
-                        {form.firstName} {form.lastName}
-                      </strong>
-                    </div>
-                    <div>
-                      <span className="text-[#526074]">Salary:</span>{' '}
-                      <strong className="tabular-nums text-[#17243A]">
-                        {form.annualSalaryUsd.toLocaleString('en-US')} USD
-                      </strong>
-                    </div>
-                    <div>
-                      <span className="text-[#526074]">Existing Cards:</span>{' '}
-                      <strong className="tabular-nums text-[#17243A]">
-                        {form.existingCardCount}
-                      </strong>
-                    </div>
+                <div className="grid gap-3 border-t border-white/12 pt-4 text-xs sm:grid-cols-3">
+                  <div>
+                    <span className="text-white/50">Applicant:</span>{' '}
+                    <strong className="text-white">
+                      {form.firstName} {form.lastName}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="text-white/50">Salary:</span>{' '}
+                    <strong className="tabular-nums text-white">
+                      {form.annualSalary.toLocaleString('en-US')} {form.salaryCurrency}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="text-white/50">Existing cards:</span>{' '}
+                    <strong className="tabular-nums text-white">
+                      {form.existingCreditCardCount}
+                    </strong>
                   </div>
                 </div>
               </div>
             )}
 
-            {/* Footer actions */}
-            <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-[#E3E8EF] pt-5">
+            <div className="mt-7 flex items-center justify-between border-t border-white/12 pt-5">
               <button
                 type="button"
                 disabled={step === 1}
                 onClick={() => setStep((prev) => (prev === 3 ? 2 : 1))}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E3E8EF] px-4 py-2.5 text-sm font-semibold text-[#17243A] hover:bg-[#F6F7F9] disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-md border border-white/20 px-4 py-2.5 text-xs font-semibold text-white hover:bg-white/10 disabled:opacity-35"
               >
                 <ChevronLeft className="h-4 w-4" />
                 Back
@@ -558,7 +562,7 @@ export function ApplyCardPage() {
                 <button
                   type="button"
                   onClick={handleNext}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#17243A] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#223452]"
+                  className="inline-flex items-center gap-2 rounded-md bg-white px-6 py-2.5 text-sm font-semibold text-[#0F1B2D] hover:bg-[#F7F7F5]"
                 >
                   Continue
                   <ArrowRight className="h-4 w-4" />
@@ -566,9 +570,9 @@ export function ApplyCardPage() {
               ) : (
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#F36F21] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#D95E16]"
+                  className="inline-flex items-center gap-2 rounded-md bg-[#E8631A] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#C95212]"
                 >
-                  Submit & Evaluate Score
+                  Submit &amp; Evaluate
                   <ArrowRight className="h-4 w-4" />
                 </button>
               )}
@@ -576,53 +580,47 @@ export function ApplyCardPage() {
           </form>
         )}
 
-        {/* Evaluating transition (Flow 2) */}
         {step === 'evaluating' && (
-          <div className="animate-panel-in mt-6 rounded-2xl border border-[#E3E8EF] bg-white p-12 text-center shadow-[var(--shadow-card)]">
-            <Loader2 className="mx-auto h-10 w-10 animate-spin text-[#F36F21]" />
-            <h2 className="mt-4 text-xl font-extrabold text-[#17243A]">
-              Evaluating Your Credit Rating…
+          <div className="animate-panel-in mt-6 rounded-2xl border border-white/12 bg-[#0B1422] p-12 text-center">
+            <Loader2 className="mx-auto h-10 w-10 animate-spin text-[#E8631A]" />
+            <h2 className="mt-4 text-xl font-bold text-white">
+              Evaluating Credit Rating…
             </h2>
-            <p className="mt-2 text-sm text-[#526074]">
-              Checking existing score records and applying Flow 2 rating rules.
+            <p className="mt-2 text-sm text-white/60">
+              Checking existing score and applying Flow 2 rating rules.
             </p>
           </div>
         )}
 
-        {/* Decision Screen (Flow 3) */}
         {step === 'decision' && result && (
-          <div className="animate-panel-in mt-6 space-y-5">
+          <div className="animate-panel-in mt-6">
             {result.decision === 'APPROVED' && result.card ? (
-              <div className="rounded-2xl border border-[#0E7A4D]/25 bg-white p-6 shadow-[var(--shadow-card)] sm:p-8">
+              <div className="rounded-2xl border border-white/15 bg-[#0B1422] p-6 sm:p-8">
                 <div className="grid items-center gap-8 lg:grid-cols-12">
                   <div className="lg:col-span-6">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5] px-3 py-1 text-xs font-bold text-[#0E7A4D]">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold tracking-[0.1em] text-[#E8631A] uppercase">
                       <CheckCircle2 className="h-4 w-4" />
                       Application Approved
                     </span>
-                    <h2 className="mt-3 text-2xl font-extrabold text-[#17243A]">
-                      Zenith {result.card.cardType} Card Issued!
+                    <h2 className="mt-2 text-2xl font-extrabold text-white">
+                      Zenith {result.card.cardType} Issued
                     </h2>
-                    <p className="mt-2 text-sm text-[#526074]">
-                      Credit Score:{' '}
-                      <strong className="tabular-nums text-[#17243A]">
+                    <p className="mt-2 text-sm text-white/65">
+                      Score{' '}
+                      <strong className="tabular-nums text-white">
                         {result.creditScore}
                       </strong>{' '}
-                      ({result.scoreReason}). Limit:{' '}
-                      <strong className="tabular-nums text-[#17243A]">
+                      ({result.scoreReason}) · Limit{' '}
+                      <strong className="tabular-nums text-white">
                         {result.card.creditLimitUsd.toLocaleString('en-US')} USD
                       </strong>
-                      .
                     </p>
 
-                    {/* Credentials box */}
-                    <div className="mt-5 space-y-2.5 rounded-xl border border-[#E3E8EF] bg-[#F6F7F9] p-4 text-xs">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-[#526074]">
-                          Generated Card Number:
-                        </span>
+                    <div className="mt-5 space-y-2.5 border-t border-b border-white/12 py-4 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="text-white/55">Card Number</span>
                         <div className="flex items-center gap-1.5">
-                          <code className="tabular-nums font-bold text-[#17243A]">
+                          <code className="tabular-nums font-bold text-white">
                             {showFullNumber
                               ? formatCardNumber(result.card.cardNumber)
                               : `4532 •••• •••• ${result.card.cardNumber.slice(-4)}`}
@@ -630,74 +628,56 @@ export function ApplyCardPage() {
                           <button
                             type="button"
                             onClick={() => setShowFullNumber((p) => !p)}
-                            className="rounded p-1 text-[#526074] hover:text-[#17243A]"
-                            aria-label="Toggle card number"
+                            className="p-1 text-white/55 hover:text-white"
                           >
-                            {showFullNumber ? (
-                              <EyeOff className="h-3.5 w-3.5" />
-                            ) : (
-                              <Eye className="h-3.5 w-3.5" />
-                            )}
+                            {showFullNumber ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                           </button>
                           <button
                             type="button"
-                            onClick={() =>
-                              copyText(result.card!.cardNumber, 'Card number')
-                            }
-                            className="rounded p-1 text-[#526074] hover:text-[#17243A]"
-                            aria-label="Copy card number"
+                            onClick={() => copyText(result.card!.cardNumber, 'Card number')}
+                            className="p-1 text-white/55 hover:text-white"
                           >
                             <Copy className="h-3.5 w-3.5" />
                           </button>
                         </div>
                       </div>
-
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-[#526074]">
-                          Default First-Time PIN:
-                        </span>
+                      <div className="flex items-center justify-between">
+                        <span className="text-white/55">Default First-Time PIN</span>
                         <div className="flex items-center gap-1.5">
-                          <code className="tabular-nums rounded bg-[#FFF4EC] px-2 py-0.5 font-extrabold text-[#D95E16]">
+                          <code className="tabular-nums font-extrabold text-[#E8631A]">
                             {showDefaultPin ? result.card.defaultPin : '••••'}
                           </code>
                           <button
                             type="button"
                             onClick={() => setShowDefaultPin((p) => !p)}
-                            className="rounded p-1 text-[#526074] hover:text-[#17243A]"
-                            aria-label="Toggle default PIN"
+                            className="p-1 text-white/55 hover:text-white"
                           >
-                            {showDefaultPin ? (
-                              <EyeOff className="h-3.5 w-3.5" />
-                            ) : (
-                              <Eye className="h-3.5 w-3.5" />
-                            )}
+                            {showDefaultPin ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                           </button>
                         </div>
                       </div>
-
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-[#526074]">
-                          Identity Doc ID:
-                        </span>
-                        <code className="font-mono font-bold text-[#17243A]">
+                      <div className="flex items-center justify-between">
+                        <span className="text-white/55">Identity Document</span>
+                        <code className="font-mono font-bold text-white">
+                          {result.submission.documentType} ·{' '}
                           {result.submission.documentNumber}
                         </code>
                       </div>
                     </div>
 
-                    <div className="mt-5 flex flex-wrap gap-2.5">
+                    <div className="mt-6 flex flex-wrap gap-3">
                       <Link
                         to="/activate-pin"
-                        className="inline-flex items-center gap-2 rounded-lg bg-[#F36F21] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#D95E16]"
+                        className="inline-flex items-center gap-2 rounded-md bg-[#E8631A] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#C95212]"
                       >
                         <KeyRound className="h-4 w-4" />
-                        Proceed to Flow 4: Change PIN
+                        Proceed to PIN Setup
                       </Link>
                       <Link
                         to="/dashboard"
-                        className="rounded-lg border border-[#E3E8EF] px-5 py-2.5 text-sm font-semibold text-[#17243A] hover:bg-[#F6F7F9]"
+                        className="rounded-md border border-white/20 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/10"
                       >
-                        Go to Dashboard
+                        Dashboard
                       </Link>
                     </div>
                   </div>
@@ -724,34 +704,35 @@ export function ApplyCardPage() {
                 </div>
               </div>
             ) : (
-              <div className="rounded-2xl border border-[#B54708]/30 bg-white p-8 shadow-[var(--shadow-card)]">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFFAEB] px-3 py-1 text-xs font-bold text-[#B54708]">
+              <div className="rounded-2xl border border-[#E8631A]/40 bg-[#0B1422] p-8">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold tracking-[0.1em] text-[#E8631A] uppercase">
                   <FileWarning className="h-4 w-4" />
                   Additional Documents Required
                 </span>
-                <h2 className="mt-3 text-2xl font-extrabold text-[#17243A]">
-                  Evaluated Credit Score: {result.creditScore}
+                <h2 className="mt-2 text-2xl font-extrabold text-white">
+                  Credit Score: {result.creditScore}
                 </h2>
-                <p className="mt-2 max-w-xl text-sm text-[#526074]">
-                  Because your evaluated score is <strong>50</strong> (
-                  {result.scoreReason}), the decision is{' '}
-                  <strong>Request Additional Documents</strong> (Credit Limit:
-                  N/A). Per hackathon scope, workflows after requesting extra
-                  documents are out of scope.
+                <p className="mt-2 max-w-xl text-sm text-white/65">
+                  Because your evaluated score is <strong className="text-white">50</strong>{' '}
+                  ({result.scoreReason}), the decision is{' '}
+                  <strong className="text-white">
+                    Request Additional Documents
+                  </strong>{' '}
+                  (Limit: N/A).
                 </p>
-                <div className="mt-6 flex flex-wrap gap-2.5">
+                <div className="mt-6 flex flex-wrap gap-3">
                   <button
                     type="button"
                     onClick={() => setStep(1)}
-                    className="rounded-lg bg-[#17243A] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#223452]"
+                    className="rounded-md bg-[#E8631A] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#C95212]"
                   >
                     Try Another Applicant
                   </button>
                   <Link
                     to="/dashboard"
-                    className="rounded-lg border border-[#E3E8EF] px-5 py-2.5 text-sm font-semibold text-[#17243A] hover:bg-[#F6F7F9]"
+                    className="rounded-md border border-white/20 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/10"
                   >
-                    Go to Dashboard
+                    Dashboard
                   </Link>
                 </div>
               </div>

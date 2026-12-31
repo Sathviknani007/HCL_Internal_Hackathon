@@ -70,8 +70,8 @@ export function PinInput({
           onKeyDown={(e) => handleKeyDown(idx, e)}
           onPaste={handlePaste}
           aria-label={`PIN digit ${idx + 1}`}
-          className={`tabular-nums h-12 w-12 rounded-xl border text-center text-lg font-extrabold text-[#17243A] transition-colors outline-none focus:border-[#F36F21] focus:ring-2 focus:ring-[#F36F21]/15 ${
-            hasError ? 'border-[#B42318] bg-[#FEF3F2]/40' : 'border-[#D5DCE6] bg-white'
+          className={`tabular-nums h-12 w-12 rounded-lg border bg-[#0B1422] text-center text-lg font-extrabold text-white transition-colors outline-none focus:border-[#E8631A] focus:ring-2 focus:ring-[#E8631A]/20 ${
+            hasError ? 'border-[#E8631A]' : 'border-white/16'
           }`}
         />
       ))}

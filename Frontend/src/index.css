@@ -3,32 +3,28 @@
 @theme {
   --color-zenith-orange: #e8631a;
   --color-zenith-orange-dark: #c95212;
-  --color-zenith-orange-soft: #fdf2eb;
   --color-zenith-navy: #0f1b2d;
   --color-zenith-navy-deep: #0b1422;
   --color-zenith-navy-light: #1c2c44;
-  --color-zenith-bg: #f7f7f5;
-  --color-zenith-text: #1c2635;
-  --color-zenith-muted: #525f72;
+  --color-zenith-stone: #f7f7f5;
   --color-zenith-border: #e5e7eb;
 
   --font-display: "Manrope", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-sans: "Manrope", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-
-  --shadow-card: 0 1px 2px rgba(15, 27, 45, 0.04);
-  --shadow-card-hover: 0 12px 32px -12px rgba(15, 27, 45, 0.18);
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
-    color: var(--color-zenith-text);
+    color: #ffffff;
     background-color: #0f1b2d;
     scroll-padding-top: 72px;
     overflow-x: clip;
   }
 
   body {
+    background-color: #0f1b2d;
+    color: #ffffff;
     overflow-x: clip;
     -webkit-font-smoothing: antialiased;
   }
@@ -46,8 +42,41 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Shared dark-theme input styling */
+.bz-input {
+  width: 100%;
+  border-radius: 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background-color: #0b1422;
+  padding: 0.625rem 0.875rem;
+  font-size: 0.875rem;
+  color: #ffffff;
+  outline: none;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.bz-input::placeholder {
+  color: rgba(255, 255, 255, 0.34);
+}
+
+.bz-input:focus {
+  border-color: #e8631a;
+  box-shadow: 0 0 0 3px rgba(232, 99, 26, 0.2);
+}
+
+.bz-input-error {
+  border-color: #e8631a;
+}
+
+.bz-input option {
+  background-color: #0b1422;
+  color: #ffffff;
+}
+
 /* ============================================================
-   Opposing horizontal display convergence (inspired by reference)
+   Kinetic entrance, ambient, and continuous marquee animations
    ============================================================ */
 @keyframes bz-converge-left {
   from {
@@ -74,7 +103,7 @@
 @keyframes bz-fade-up {
   from {
     opacity: 0;
-    transform: translateY(36px);
+    transform: translateY(30px);
   }
   to {
     opacity: 1;
@@ -93,29 +122,56 @@
   }
 }
 
-/* Slow focal card levitation (~14s ease-in-out loop) */
 @keyframes bz-levitate {
   0%,
   100% {
     transform: translateY(0);
   }
   50% {
-    transform: translateY(-18px);
+    transform: translateY(-14px);
   }
 }
 
-/* Slow diagonal ambient drift */
+@keyframes bz-orbit-a {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(-6deg);
+  }
+  50% {
+    transform: translate(-8px, -14px) rotate(-2deg);
+  }
+}
+
+@keyframes bz-orbit-b {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(5deg);
+  }
+  50% {
+    transform: translate(10px, -12px) rotate(1deg);
+  }
+}
+
+@keyframes bz-orbit-c {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(-3deg);
+  }
+  50% {
+    transform: translate(6px, 12px) rotate(2deg);
+  }
+}
+
 @keyframes bz-drift-diag {
   0%,
   100% {
     transform: translate(0, 0) rotate(0deg);
   }
   50% {
-    transform: translate(-12px, -22px) rotate(-2deg);
+    transform: translate(-10px, -18px) rotate(-1.5deg);
   }
 }
 
-/* Roaming blurred radial ambient glow (14s–18s ease-in-out) */
 @keyframes bz-glow-roam {
   0%,
   100% {
@@ -132,20 +188,18 @@
   }
 }
 
-/* Subtle hero orange pulse (10s cycle) */
 @keyframes bz-glow-pulse {
   0%,
   100% {
     transform: translate(0, 0) scale(1) rotate(0deg);
-    opacity: 0.36;
+    opacity: 0.44;
   }
   50% {
-    transform: translate(36px, -18px) scale(0.93) rotate(-5deg);
-    opacity: 0.22;
+    transform: translate(32px, -16px) scale(0.93) rotate(-4deg);
+    opacity: 0.28;
   }
 }
 
-/* Subtle crosshair micro-bob */
 @keyframes bz-micro-bob {
   0%,
   100% {
@@ -154,36 +208,71 @@
   }
   50% {
     transform: translate(4px, -7px) rotate(12deg);
-    opacity: 0.9;
+    opacity: 0.92;
+  }
+}
+
+@keyframes bz-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes bz-sheen-sweep {
+  0% {
+    transform: translateX(-140%) skewX(-18deg);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateX(260%) skewX(-18deg);
+    opacity: 0;
   }
 }
 
 .animate-converge-left {
-  animation: bz-converge-left 1.15s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: bz-converge-left 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-converge-right {
-  animation: bz-converge-right 1.15s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+  animation: bz-converge-right 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
 }
 
 .animate-fade-up {
-  animation: bz-fade-up 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: bz-fade-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-fade-up-delay-1 {
-  animation: bz-fade-up 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
+  animation: bz-fade-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
 }
 
 .animate-fade-up-delay-2 {
-  animation: bz-fade-up 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.28s both;
+  animation: bz-fade-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.24s both;
 }
 
 .animate-levitate {
-  animation: bz-levitate 12s ease-in-out infinite;
+  animation: bz-levitate 9s ease-in-out infinite;
+}
+
+.animate-orbit-a {
+  animation: bz-orbit-a 7s ease-in-out infinite;
+}
+
+.animate-orbit-b {
+  animation: bz-orbit-b 8.5s ease-in-out infinite;
+}
+
+.animate-orbit-c {
+  animation: bz-orbit-c 7.8s ease-in-out infinite;
 }
 
 .animate-drift-diag {
-  animation: bz-drift-diag 16s ease-in-out infinite;
+  animation: bz-drift-diag 15s ease-in-out infinite;
 }
 
 .animate-glow-roam {
@@ -199,28 +288,54 @@
 }
 
 .animate-panel-in {
-  animation: bz-panel-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: bz-panel-in 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-pop {
   animation: bz-panel-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Scroll-triggered opposing slide convergence for chapter headlines */
+.bz-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: bz-marquee 26s linear infinite;
+}
+
+.bz-marquee:hover .bz-marquee-track {
+  animation-play-state: paused;
+}
+
+.bz-sheen-once::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.24) 50%,
+    transparent 100%
+  );
+  animation: bz-sheen-sweep 1.8s cubic-bezier(0.22, 1, 0.36, 1) 0.55s both;
+  pointer-events: none;
+  z-index: 30;
+}
+
+/* Scroll-triggered opposing slide convergence */
 .converge-left {
   opacity: 0;
   transform: translateX(-72px);
   transition:
-    opacity 1.1s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 1.05s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1.05s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .converge-right {
   opacity: 0;
   transform: translateX(72px);
   transition:
-    opacity 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.12s,
-    transform 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.12s;
+    opacity 1.05s cubic-bezier(0.22, 1, 0.36, 1) 0.1s,
+    transform 1.05s cubic-bezier(0.22, 1, 0.36, 1) 0.1s;
 }
 
 .scroll-reveal[data-visible="true"] .converge-left,
@@ -231,10 +346,10 @@
 
 .scroll-reveal {
   opacity: 0;
-  transform: translateY(20px);
+  transform: translateY(18px);
   transition:
-    opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .scroll-reveal[data-visible="true"] {
@@ -243,22 +358,22 @@
 }
 
 .scroll-reveal[data-visible="true"] .stagger-item {
-  animation: bz-fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: bz-fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .scroll-reveal[data-visible="true"] .stagger-item:nth-child(2) {
-  animation-delay: 80ms;
+  animation-delay: 75ms;
 }
 
 .scroll-reveal[data-visible="true"] .stagger-item:nth-child(3) {
-  animation-delay: 160ms;
+  animation-delay: 150ms;
 }
 
 .scroll-reveal[data-visible="true"] .stagger-item:nth-child(4) {
-  animation-delay: 240ms;
+  animation-delay: 225ms;
 }
 
-/* Refined banking nav link echo hover (inspired by reference glitch snap, calm & crisp) */
+/* Nav link underline snap hover */
 .bz-nav-link {
   position: relative;
   display: inline-flex;
@@ -283,7 +398,7 @@
   transform: scaleX(1);
 }
 
-/* Smooth accordion */
+/* Accordion */
 .accordion-content {
   display: grid;
   grid-template-rows: 0fr;
@@ -313,12 +428,17 @@
   .animate-fade-up-delay-1,
   .animate-fade-up-delay-2,
   .animate-levitate,
+  .animate-orbit-a,
+  .animate-orbit-b,
+  .animate-orbit-c,
   .animate-drift-diag,
   .animate-glow-roam,
   .animate-glow-pulse,
   .animate-micro-bob,
   .animate-panel-in,
   .animate-pop,
+  .bz-marquee-track,
+  .bz-sheen-once::before,
   .scroll-reveal[data-visible="true"] .stagger-item {
     animation: none !important;
   }

@@ -13,15 +13,17 @@ import { formatCardNumber } from '../api/auth.ts'
 import { PinInput } from '../components/PinInput.tsx'
 import { PortalLayout } from '../components/PortalLayout.tsx'
 import { useToast } from '../components/ToastContext.tsx'
-import { useBanking } from '../context/BankingContext.tsx'
+import { useBanking, type DocumentType } from '../context/BankingContext.tsx'
 
 export function ActivatePinPage() {
   const { application, changeFirstTimePin } = useBanking()
   const { showToast } = useToast()
 
   const [cardNumber, setCardNumber] = useState('')
-  const [firstTimePin, setFirstTimePin] = useState('')
-  const [documentId, setDocumentId] = useState('')
+  const [temporaryPin, setTemporaryPin] = useState('')
+  const [identityDocumentType, setIdentityDocumentType] =
+    useState<DocumentType>('PASSPORT')
+  const [identityDocumentNumber, setIdentityDocumentNumber] = useState('')
   const [newPin, setNewPin] = useState('')
   const [confirmPin, setConfirmPin] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -33,13 +35,14 @@ export function ActivatePinPage() {
   const autofillDemoDetails = () => {
     if (!application || !issuedCard) return
     setCardNumber(formatCardNumber(issuedCard.cardNumber))
-    setFirstTimePin(
+    setTemporaryPin(
       issuedCard.pinChanged ? issuedCard.activePin : issuedCard.defaultPin,
     )
-    setDocumentId(application.submission.documentNumber)
+    setIdentityDocumentType(application.submission.documentType)
+    setIdentityDocumentNumber(application.submission.documentNumber)
     setErrors({})
     setFormError(null)
-    showToast('Prefilled issued card & ID details (demo helper).', 'info')
+    showToast('Prefilled issued card & ID details.', 'info')
   }
 
   const handleSubmit = (e: FormEvent) => {
@@ -47,14 +50,16 @@ export function ActivatePinPage() {
     setFormError(null)
 
     const next: Record<string, string> = {}
-    if (cardNumber.replace(/\D/g, '').length !== 16) {
-      next.cardNumber = 'Enter the 16-digit issued card number.'
+    const cleanLen = cardNumber.replace(/\D/g, '').length
+    if (cleanLen < 12 || cleanLen > 24) {
+      next.cardNumber = 'Card number must be 12–24 digits.'
     }
-    if (!/^\d{4}$/.test(firstTimePin)) {
-      next.firstTimePin = 'Enter the 4-digit default/current PIN.'
+    if (!/^\d{4}$/.test(temporaryPin)) {
+      next.temporaryPin = 'Must be exactly 4 numeric digits.'
     }
-    if (documentId.trim().length < 4) {
-      next.documentId = 'Enter the identity document ID used during application.'
+    const docLen = identityDocumentNumber.trim().length
+    if (docLen < 4 || docLen > 50) {
+      next.identityDocumentNumber = 'Must be 4–50 characters.'
     }
     if (!/^\d{4}$/.test(newPin)) {
       next.newPin = 'New PIN must be exactly 4 digits.'
@@ -67,8 +72,9 @@ export function ActivatePinPage() {
 
     const res = changeFirstTimePin({
       cardNumber,
-      firstTimePin,
-      documentId,
+      temporaryPin,
+      identityDocumentType,
+      identityDocumentNumber,
       newPin,
     })
 
@@ -85,65 +91,56 @@ export function ActivatePinPage() {
   return (
     <PortalLayout>
       <div className="mx-auto max-w-2xl">
-        <p className="text-[11px] font-bold tracking-[0.14em] text-[#F36F21] uppercase">
-          Flow 4 · First-Time Login & PIN Change
-        </p>
-        <h1 className="mt-1 text-2xl font-extrabold text-[#17243A] sm:text-3xl">
-          Activate Card & Set Your PIN
-        </h1>
-        <p className="mt-1.5 text-sm text-[#526074]">
-          Validate your issued card number, default first-time PIN, and identity
-          document ID to update your PIN and record an audit trail entry.
-        </p>
+        <div className="border-b border-white/15 pb-5">
+          <p className="text-[10.5px] font-semibold tracking-[0.2em] text-white/50 uppercase">
+            Flow 4 · SetupPinRequest
+          </p>
+          <h1 className="mt-1.5 text-[clamp(1.9rem,4vw,2.7rem)] leading-[0.95] font-extrabold tracking-[-0.04em] text-white uppercase">
+            Activate &amp; <span className="text-[#E8631A]">Set PIN.</span>
+          </h1>
+        </div>
 
         {!issuedCard ? (
-          <div className="mt-6 rounded-2xl border border-[#E3E8EF] bg-white p-8 text-center shadow-[var(--shadow-card)]">
-            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#F6F7F9] text-[#526074]">
-              <CreditCard className="h-6 w-6" />
-            </span>
-            <h2 className="mt-4 text-lg font-extrabold text-[#17243A]">
+          <div className="mt-6 rounded-2xl border border-white/12 bg-[#0B1422] p-8 text-center">
+            <CreditCard className="mx-auto h-9 w-9 text-white/30" />
+            <h2 className="mt-4 text-lg font-bold text-white">
               No Approved Card Yet
             </h2>
-            <p className="mt-1.5 text-sm text-[#526074]">
-              Submit a credit card application first (Flow 1–3) to generate a
-              card number and default first-time PIN.
+            <p className="mt-1.5 text-sm text-white/60">
+              Submit Flow 1–3 first to generate a card number and default
+              first-time PIN.
             </p>
             <Link
               to="/apply"
-              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#F36F21] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#D95E16]"
+              className="mt-5 inline-flex rounded-md bg-[#E8631A] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#C95212]"
             >
-              Apply for a Card
+              Apply for a card
             </Link>
           </div>
         ) : success ? (
-          <div className="animate-panel-in mt-6 rounded-2xl border border-[#0E7A4D]/25 bg-white p-8 text-center shadow-[var(--shadow-card)]">
-            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#ECFDF5] text-[#0E7A4D]">
-              <CheckCircle2 className="h-8 w-8" />
-            </span>
-            <h2 className="mt-4 text-2xl font-extrabold text-[#17243A]">
-              Card PIN Updated Successfully!
+          <div className="animate-panel-in mt-6 rounded-2xl border border-white/15 bg-[#0B1422] p-8 text-center">
+            <CheckCircle2 className="mx-auto h-12 w-12 text-[#E8631A]" />
+            <h2 className="mt-4 text-2xl font-extrabold text-white">
+              PIN Updated Successfully
             </h2>
-            <p className="mt-2 text-sm text-[#526074]">
-              Your <strong>Zenith {issuedCard.cardType}</strong> card ending in{' '}
-              <strong className="tabular-nums">
-                {issuedCard.cardNumber.slice(-4)}
-              </strong>{' '}
-              is now <strong>ACTIVE</strong>, and an audit entry has been added
-              to the Audit Log.
+            <p className="mt-2 text-sm text-white/65">
+              Zenith {issuedCard.cardType} (•••• {issuedCard.cardNumber.slice(-4)})
+              is now <strong className="text-white">ACTIVE</strong>, and an audit
+              entry has been logged.
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <Link
                 to="/audit-log"
-                className="inline-flex items-center gap-2 rounded-lg bg-[#17243A] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#223452]"
+                className="inline-flex items-center gap-2 rounded-md bg-[#E8631A] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#C95212]"
               >
                 <History className="h-4 w-4" />
-                View Audit Entry
+                View Audit Log
               </Link>
               <Link
                 to="/dashboard"
-                className="rounded-lg border border-[#E3E8EF] px-5 py-2.5 text-sm font-semibold text-[#17243A] hover:bg-[#F6F7F9]"
+                className="rounded-md border border-white/20 px-5 py-2.5 text-sm font-semibold text-white hover:bg-white/10"
               >
-                Back to Dashboard
+                Dashboard
               </Link>
             </div>
           </div>
@@ -151,32 +148,29 @@ export function ActivatePinPage() {
           <form
             onSubmit={handleSubmit}
             noValidate
-            className="animate-panel-in mt-6 space-y-5 rounded-2xl border border-[#E3E8EF] bg-white p-6 shadow-[var(--shadow-card)] sm:p-8"
+            className="animate-panel-in mt-6 space-y-5 rounded-2xl border border-white/12 bg-[#0B1422] p-6 sm:p-8"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#F6F7F9] px-4 py-3 text-xs">
-              <div className="flex items-center gap-2">
-                <KeyRound className="h-4 w-4 text-[#F36F21]" />
-                <span className="font-bold text-[#17243A]">
-                  Card: {issuedCard.cardType} (••••{' '}
-                  {issuedCard.cardNumber.slice(-4)})
-                </span>
-              </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/12 pb-4 text-xs">
+              <span className="inline-flex items-center gap-2 font-bold text-white">
+                <KeyRound className="h-4 w-4 text-[#E8631A]" />
+                {issuedCard.cardType} · •••• {issuedCard.cardNumber.slice(-4)}
+              </span>
               <button
                 type="button"
                 onClick={autofillDemoDetails}
-                className="inline-flex items-center gap-1 rounded-md border border-[#E3E8EF] bg-white px-2.5 py-1 font-bold text-[#17243A] hover:border-[#F36F21] hover:text-[#F36F21]"
+                className="inline-flex items-center gap-1 rounded-md border border-white/20 px-2.5 py-1 font-semibold text-white/85 hover:border-[#E8631A] hover:text-white"
               >
-                <Sparkles className="h-3 w-3 text-[#F36F21]" />
-                Autofill Issued Details
+                <Sparkles className="h-3 w-3 text-[#E8631A]" />
+                Autofill issued details
               </button>
             </div>
 
             {formError && (
               <div
-                className="flex items-start gap-2 rounded-xl border border-[#B42318]/25 bg-[#FEF3F2] px-3.5 py-3 text-xs font-medium text-[#B42318]"
+                className="flex items-start gap-2 rounded-lg border border-[#E8631A]/45 bg-[#E8631A]/12 px-3.5 py-3 text-xs text-white"
                 role="alert"
               >
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#E8631A]" />
                 <span>{formError}</span>
               </div>
             )}
@@ -184,92 +178,116 @@ export function ActivatePinPage() {
             <div>
               <label
                 htmlFor="pin-card-number"
-                className="mb-1.5 block text-xs font-bold tracking-[0.04em] text-[#17243A] uppercase"
+                className="mb-1.5 block text-[11px] font-bold tracking-[0.06em] text-white/75 uppercase"
               >
-                1. Credit Card Number
+                1. Card Number
               </label>
               <input
                 id="pin-card-number"
                 type="text"
                 inputMode="numeric"
-                maxLength={19}
+                maxLength={24}
                 placeholder="4532 1234 5678 9012"
                 value={cardNumber}
                 onChange={(e) => {
                   setCardNumber(formatCardNumber(e.target.value))
                   setErrors((prev) => ({ ...prev, cardNumber: '' }))
                 }}
-                className={`tabular-nums w-full rounded-lg border px-3.5 py-2.5 text-sm font-semibold tracking-[0.08em] text-[#17243A] outline-none focus:border-[#F36F21] focus:ring-2 focus:ring-[#F36F21]/15 ${
-                  errors.cardNumber ? 'border-[#B42318]' : 'border-[#D5DCE6]'
+                className={`bz-input tabular-nums font-semibold tracking-[0.08em] ${
+                  errors.cardNumber ? 'bz-input-error' : ''
                 }`}
               />
               {errors.cardNumber && (
-                <p className="mt-1 flex items-center gap-1 text-xs text-[#B42318]">
-                  <AlertCircle className="h-3.5 w-3.5" />
-                  {errors.cardNumber}
-                </p>
+                <p className="mt-1 text-xs text-[#E8631A]">{errors.cardNumber}</p>
               )}
             </div>
 
             <div>
               <label
                 htmlFor="pin-first-time"
-                className="mb-1.5 block text-xs font-bold tracking-[0.04em] text-[#17243A] uppercase"
+                className="mb-1.5 block text-[11px] font-bold tracking-[0.06em] text-white/75 uppercase"
               >
-                2. {issuedCard.pinChanged ? 'Current PIN' : 'Default First-Time PIN'}
+                2. {issuedCard.pinChanged ? 'Current PIN' : 'Temporary / First-Time PIN'}
               </label>
               <PinInput
                 id="pin-first-time"
-                value={firstTimePin}
+                value={temporaryPin}
                 onChange={(v) => {
-                  setFirstTimePin(v)
-                  setErrors((prev) => ({ ...prev, firstTimePin: '' }))
+                  setTemporaryPin(v)
+                  setErrors((prev) => ({ ...prev, temporaryPin: '' }))
                 }}
-                hasError={Boolean(errors.firstTimePin)}
+                hasError={Boolean(errors.temporaryPin)}
               />
-              {errors.firstTimePin && (
-                <p className="mt-1.5 flex items-center gap-1 text-xs text-[#B42318]">
-                  <AlertCircle className="h-3.5 w-3.5" />
-                  {errors.firstTimePin}
-                </p>
+              {errors.temporaryPin && (
+                <p className="mt-1.5 text-xs text-[#E8631A]">{errors.temporaryPin}</p>
               )}
             </div>
 
-            <div>
-              <label
-                htmlFor="pin-doc-id"
-                className="mb-1.5 block text-xs font-bold tracking-[0.04em] text-[#17243A] uppercase"
-              >
-                3. Identity Document ID Used During Application
-              </label>
-              <input
-                id="pin-doc-id"
-                type="text"
-                placeholder="P7849201"
-                value={documentId}
-                onChange={(e) => {
-                  setDocumentId(e.target.value.toUpperCase())
-                  setErrors((prev) => ({ ...prev, documentId: '' }))
-                }}
-                className={`w-full rounded-lg border px-3.5 py-2.5 font-mono text-sm text-[#17243A] outline-none focus:border-[#F36F21] focus:ring-2 focus:ring-[#F36F21]/15 ${
-                  errors.documentId ? 'border-[#B42318]' : 'border-[#D5DCE6]'
-                }`}
-              />
-              {errors.documentId && (
-                <p className="mt-1 flex items-center gap-1 text-xs text-[#B42318]">
-                  <AlertCircle className="h-3.5 w-3.5" />
-                  {errors.documentId}
-                </p>
-              )}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="pin-doc-type"
+                  className="mb-1.5 block text-[11px] font-bold tracking-[0.06em] text-white/75 uppercase"
+                >
+                  3. Identity Document Type
+                </label>
+                <select
+                  id="pin-doc-type"
+                  value={identityDocumentType}
+                  onChange={(e) => {
+                    setIdentityDocumentType(e.target.value as DocumentType)
+                    setErrors((prev) => ({ ...prev, identityDocumentType: '' }))
+                  }}
+                  className={`bz-input ${errors.identityDocumentType ? 'bz-input-error' : ''}`}
+                >
+                  <option value="PASSPORT">Passport</option>
+                  <option value="NATIONAL_ID">National ID</option>
+                  <option value="DRIVERS_LICENSE">Driver&apos;s License</option>
+                  <option value="PAN">PAN</option>
+                  <option value="SSN">SSN</option>
+                </select>
+                {errors.identityDocumentType && (
+                  <p className="mt-1 text-xs text-[#E8631A]">
+                    {errors.identityDocumentType}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label
+                  htmlFor="pin-doc-id"
+                  className="mb-1.5 block text-[11px] font-bold tracking-[0.06em] text-white/75 uppercase"
+                >
+                  4. Identity Document Number
+                </label>
+                <input
+                  id="pin-doc-id"
+                  type="text"
+                  placeholder="P7849201"
+                  value={identityDocumentNumber}
+                  onChange={(e) => {
+                    setIdentityDocumentNumber(e.target.value.toUpperCase())
+                    setErrors((prev) => ({ ...prev, identityDocumentNumber: '' }))
+                  }}
+                  className={`bz-input font-mono ${
+                    errors.identityDocumentNumber ? 'bz-input-error' : ''
+                  }`}
+                />
+                {errors.identityDocumentNumber && (
+                  <p className="mt-1 text-xs text-[#E8631A]">
+                    {errors.identityDocumentNumber}
+                  </p>
+                )}
+              </div>
             </div>
 
-            <div className="grid gap-5 border-t border-[#E3E8EF] pt-5 sm:grid-cols-2">
+            <div className="grid gap-5 border-t border-white/12 pt-5 sm:grid-cols-2">
               <div>
                 <label
                   htmlFor="pin-new"
-                  className="mb-1.5 block text-xs font-bold tracking-[0.04em] text-[#17243A] uppercase"
+                  className="mb-1.5 block text-[11px] font-bold tracking-[0.06em] text-white/75 uppercase"
                 >
-                  4. New PIN
+                  5. New PIN
                 </label>
                 <PinInput
                   id="pin-new"
@@ -281,19 +299,16 @@ export function ActivatePinPage() {
                   hasError={Boolean(errors.newPin)}
                 />
                 {errors.newPin && (
-                  <p className="mt-1.5 flex items-center gap-1 text-xs text-[#B42318]">
-                    <AlertCircle className="h-3.5 w-3.5" />
-                    {errors.newPin}
-                  </p>
+                  <p className="mt-1.5 text-xs text-[#E8631A]">{errors.newPin}</p>
                 )}
               </div>
 
               <div>
                 <label
                   htmlFor="pin-confirm"
-                  className="mb-1.5 block text-xs font-bold tracking-[0.04em] text-[#17243A] uppercase"
+                  className="mb-1.5 block text-[11px] font-bold tracking-[0.06em] text-white/75 uppercase"
                 >
-                  5. Confirmation PIN
+                  6. Confirm PIN
                 </label>
                 <PinInput
                   id="pin-confirm"
@@ -305,20 +320,17 @@ export function ActivatePinPage() {
                   hasError={Boolean(errors.confirmPin)}
                 />
                 {errors.confirmPin && (
-                  <p className="mt-1.5 flex items-center gap-1 text-xs text-[#B42318]">
-                    <AlertCircle className="h-3.5 w-3.5" />
-                    {errors.confirmPin}
-                  </p>
+                  <p className="mt-1.5 text-xs text-[#E8631A]">{errors.confirmPin}</p>
                 )}
               </div>
             </div>
 
             <button
               type="submit"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#F36F21] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#D95E16]"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#E8631A] px-5 py-3 text-sm font-semibold text-white hover:bg-[#C95212]"
             >
               <ShieldCheck className="h-4 w-4" />
-              Update PIN & Create Audit Entry
+              Update PIN &amp; Record Audit Entry
             </button>
           </form>
         )}

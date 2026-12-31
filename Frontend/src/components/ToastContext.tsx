@@ -42,15 +42,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           role="status"
           aria-live="polite"
         >
-          <div className="flex items-center gap-2.5 rounded-xl border border-[#17243A]/15 bg-[#17243A] px-4 py-3 text-sm font-medium text-white shadow-xl">
+          <div className="flex items-center gap-2.5 rounded-xl border border-white/15 bg-[#0B1422] px-4 py-3 text-sm font-medium text-white shadow-2xl">
             {toast.tone === 'success' ? (
               <CheckCircle2
-                className="h-4 w-4 shrink-0 text-[#4ADE80]"
+                className="h-4 w-4 shrink-0 text-[#E8631A]"
                 aria-hidden="true"
               />
             ) : (
               <Info
-                className="h-4 w-4 shrink-0 text-[#F36F21]"
+                className="h-4 w-4 shrink-0 text-[#E8631A]"
                 aria-hidden="true"
               />
             )}

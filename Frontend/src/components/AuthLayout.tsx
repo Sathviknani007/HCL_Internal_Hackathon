@@ -20,16 +20,16 @@ export function AuthLayout({
   children,
 }: AuthLayoutProps) {
   return (
-    <div className="flex min-h-screen flex-col bg-white lg:grid lg:grid-cols-12">
-      {/* Left form column (high-contrast legible forms) */}
+    <div className="flex min-h-screen flex-col bg-[#0F1B2D] text-white lg:grid lg:grid-cols-12">
+      {/* Left form column (unified dark theme) */}
       <div className="flex flex-1 flex-col lg:col-span-7">
-        <header className="flex h-16 items-center justify-between border-b border-[#E5E7EB] px-5 sm:px-10">
+        <header className="flex h-16 items-center justify-between border-b border-white/10 px-5 sm:px-10">
           <Link to="/" className="focus:outline-none">
-            <BrandLogo size="sm" />
+            <BrandLogo variant="dark" size="sm" />
           </Link>
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-[0.04em] text-[#525F72] uppercase transition-colors hover:text-[#0F1B2D]"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-[0.06em] text-white/65 uppercase transition-colors hover:text-white"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             Home
@@ -37,41 +37,41 @@ export function AuthLayout({
         </header>
 
         <main className="animate-fade-up mx-auto flex w-full max-w-lg flex-1 flex-col justify-center px-5 py-10 sm:px-8">
-          <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-2 text-[10.5px] font-semibold tracking-[0.2em] text-[#525F72] uppercase">
+          <div className="flex items-center justify-between border-b border-white/15 pb-2 text-[10.5px] font-semibold tracking-[0.2em] text-white/50 uppercase">
             <span>Bank Zenith</span>
             <span aria-hidden="true">+</span>
           </div>
-          <h1 className="mt-5 text-[clamp(2rem,4vw,2.6rem)] leading-[0.95] font-extrabold tracking-[-0.04em] text-[#0F1B2D] uppercase">
+          <h1 className="mt-5 text-[clamp(2rem,4vw,2.6rem)] leading-[0.95] font-extrabold tracking-[-0.04em] text-white uppercase">
             {title}
           </h1>
-          <p className="mt-2.5 text-sm leading-relaxed text-[#525F72]">
+          <p className="mt-2.5 text-sm leading-relaxed text-white/65">
             {subtitle}
           </p>
           <div className="mt-7">{children}</div>
         </main>
 
-        <footer className="border-t border-[#F0F1F3] px-5 py-4 text-center text-[11px] text-[#525F72]">
+        <footer className="border-t border-white/10 px-5 py-4 text-center text-[11px] text-white/45">
           Bank Zenith is a fictional banking application developed for
           educational and hackathon demonstration purposes.
         </footer>
       </div>
 
-      {/* Right atmospheric editorial panel (matches revamped landing page) */}
-      <aside className="relative hidden overflow-hidden bg-[#0F1B2D] lg:col-span-5 lg:flex lg:flex-col lg:justify-between">
+      {/* Right atmospheric visual panel */}
+      <aside className="relative hidden overflow-hidden border-l border-white/10 bg-[#0B1422] lg:col-span-5 lg:flex lg:flex-col lg:justify-between">
         <img
           src={authVisual}
           alt="Modern Bank Zenith workspace desk"
-          className="absolute inset-0 h-full w-full object-cover object-center opacity-45"
+          className="absolute inset-0 h-full w-full object-cover object-center opacity-40"
         />
         <div
-          className="absolute inset-0 bg-gradient-to-t from-[#0B1422] via-[#0F1B2D]/70 to-[#0F1B2D]/55"
+          className="absolute inset-0 bg-gradient-to-t from-[#0B1422] via-[#0F1B2D]/70 to-[#0B1422]/60"
           aria-hidden="true"
         />
         <div
           className="animate-glow-pulse pointer-events-none absolute top-[20%] left-[10%] h-[360px] w-[360px] rounded-full blur-[100px]"
           style={{
             background:
-              'radial-gradient(circle, rgba(232,99,26,0.34) 0%, rgba(15,27,45,0) 70%)',
+              'radial-gradient(circle, rgba(232,99,26,0.38) 0%, rgba(15,27,45,0) 70%)',
           }}
           aria-hidden="true"
         />

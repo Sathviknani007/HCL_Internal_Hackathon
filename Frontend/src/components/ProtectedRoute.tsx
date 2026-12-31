@@ -9,12 +9,12 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
 
   if (isInitializing) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-[#F6F7F9] text-[#17243A]">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#0F1B2D] text-white">
         <Loader2
-          className="h-7 w-7 animate-spin text-[#F36F21]"
+          className="h-7 w-7 animate-spin text-[#E8631A]"
           aria-hidden="true"
         />
-        <p className="mt-3 text-sm font-semibold text-[#526074]">
+        <p className="mt-3 text-sm font-semibold text-white/65">
           Restoring your session…
         </p>
       </div>

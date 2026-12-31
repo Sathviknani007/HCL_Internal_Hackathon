@@ -7,8 +7,21 @@ import {
   type ReactNode,
 } from 'react'
 
-export type DocumentType = 'PASSPORT' | 'NATIONAL_ID' | 'DRIVERS_LICENSE'
-export type EmploymentStatus = 'SALARIED' | 'SELF_EMPLOYED' | 'CONTRACTOR'
+/* Exact enum values from backend/src/main/java/com/hackathon/backend/entity/ */
+export type DocumentType =
+  | 'PASSPORT'
+  | 'NATIONAL_ID'
+  | 'DRIVERS_LICENSE'
+  | 'PAN'
+  | 'SSN'
+
+export type EmploymentStatus =
+  | 'EMPLOYED'
+  | 'SELF_EMPLOYED'
+  | 'UNEMPLOYED'
+  | 'RETIRED'
+  | 'STUDENT'
+
 export type CardCategory = 'PLATINUM' | 'GOLD' | 'VISA'
 export type ApplicationDecision =
   | 'APPROVED'
@@ -19,12 +32,15 @@ export interface ApplicationSubmission {
   firstName: string
   lastName: string
   email: string
-  mobileNumber: string
+  phoneNumber: string
+  dateOfBirth: string
   address: string
   employmentStatus: EmploymentStatus
   employerName: string
-  annualSalaryUsd: number
-  existingCardCount: number
+  occupation: string
+  annualSalary: number
+  salaryCurrency: string
+  existingCreditCardCount: number
   documentType: DocumentType
   documentNumber: string
 }
@@ -69,7 +85,7 @@ interface BankingState {
   auditLog: AuditEntry[]
 }
 
-const STORAGE_KEY = 'bz_portal_state_v1'
+const STORAGE_KEY = 'bz_portal_state_v2'
 
 interface BankingContextValue {
   application: CreditApplicationRecord | null
@@ -77,8 +93,9 @@ interface BankingContextValue {
   submitApplication: (input: ApplicationSubmission) => CreditApplicationRecord
   changeFirstTimePin: (params: {
     cardNumber: string
-    firstTimePin: string
-    documentId: string
+    temporaryPin: string
+    identityDocumentType: DocumentType
+    identityDocumentNumber: string
     newPin: string
   }) => { ok: true } | { ok: false; field?: string; message: string }
   resetWorkflow: () => void
@@ -119,7 +136,7 @@ function getExpiryDate(): string {
   return `${month}/${year}`
 }
 
-/* Exact Flow 2 & Flow 3 rules from the Hackathon Problem Statement */
+/* Exact Flow 2 & Flow 3 rules from Problem Statement */
 function evaluateScoreAndDecision(input: ApplicationSubmission): {
   creditScore: number
   scoreReason: string
@@ -127,7 +144,7 @@ function evaluateScoreAndDecision(input: ApplicationSubmission): {
   cardType?: CardCategory
   creditLimitUsd?: number
 } {
-  if (input.existingCardCount >= 2) {
+  if (input.existingCreditCardCount >= 2) {
     return {
       creditScore: 300,
       scoreReason: 'Already holds 2 or more credit cards',
@@ -136,7 +153,7 @@ function evaluateScoreAndDecision(input: ApplicationSubmission): {
       creditLimitUsd: 20000,
     }
   }
-  if (input.annualSalaryUsd > 200000) {
+  if (input.annualSalary > 200000) {
     return {
       creditScore: 500,
       scoreReason: 'Annual salary greater than 200,000 USD',
@@ -145,7 +162,7 @@ function evaluateScoreAndDecision(input: ApplicationSubmission): {
       creditLimitUsd: 40000,
     }
   }
-  if (input.annualSalaryUsd >= 50000) {
+  if (input.annualSalary >= 50000) {
     return {
       creditScore: 150,
       scoreReason: 'Annual salary between 50,000 and 200,000 USD',
@@ -261,8 +278,9 @@ export function BankingProvider({ children }: { children: ReactNode }) {
   const changeFirstTimePin = useCallback(
     (params: {
       cardNumber: string
-      firstTimePin: string
-      documentId: string
+      temporaryPin: string
+      identityDocumentType: DocumentType
+      identityDocumentNumber: string
       newPin: string
     }): { ok: true } | { ok: false; field?: string; message: string } => {
       const app = state.application
@@ -285,24 +303,32 @@ export function BankingProvider({ children }: { children: ReactNode }) {
       const expectedCurrentPin = app.card.pinChanged
         ? app.card.activePin
         : app.card.defaultPin
-      if (params.firstTimePin !== expectedCurrentPin) {
+      if (params.temporaryPin !== expectedCurrentPin) {
         return {
           ok: false,
-          field: 'firstTimePin',
+          field: 'temporaryPin',
           message: app.card.pinChanged
             ? 'Current PIN does not match.'
             : 'Default first-time PIN does not match the issued PIN.',
         }
       }
 
+      if (params.identityDocumentType !== app.submission.documentType) {
+        return {
+          ok: false,
+          field: 'identityDocumentType',
+          message: 'Identity document type does not match your application.',
+        }
+      }
+
       if (
-        params.documentId.trim().toUpperCase() !==
+        params.identityDocumentNumber.trim().toUpperCase() !==
         app.submission.documentNumber.trim().toUpperCase()
       ) {
         return {
           ok: false,
-          field: 'documentId',
-          message: 'Identity document ID does not match your application.',
+          field: 'identityDocumentNumber',
+          message: 'Identity document number does not match your application.',
         }
       }
 
@@ -310,15 +336,12 @@ export function BankingProvider({ children }: { children: ReactNode }) {
         return {
           ok: false,
           field: 'newPin',
-          message: 'New PIN must be different from the current/default PIN.',
+          message: 'New PIN must differ from the current/default PIN.',
         }
       }
 
       const now = new Date().toISOString()
       const masked = `4532 •••• •••• ${app.card.cardNumber.slice(-4)}`
-      const eventLabel = app.card.pinChanged
-        ? 'Card PIN Updated'
-        : 'First-Time PIN Changed'
 
       setState((prev) => {
         if (!prev.application || !prev.application.card) return prev
@@ -337,9 +360,11 @@ export function BankingProvider({ children }: { children: ReactNode }) {
               id: makeRef('AUD'),
               timestamp: now,
               category: 'PIN',
-              event: eventLabel,
+              event: prev.application.card.pinChanged
+                ? 'Card PIN Updated'
+                : 'First-Time PIN Changed',
               detail:
-                'PIN validated against card number and identity document ID. Audit entry recorded.',
+                'Validated card number, temporary PIN, identity type & number. Audit entry recorded.',
               maskedCard: masked,
               status: 'SUCCESS',
             },

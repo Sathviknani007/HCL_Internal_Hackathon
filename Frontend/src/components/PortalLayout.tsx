@@ -53,9 +53,8 @@ export function PortalLayout({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F7F7F5]">
-      {/* Dark editorial header matching landing page Navbar */}
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0F1B2D] text-white">
+    <div className="flex min-h-screen flex-col bg-[#0F1B2D] text-white">
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#0B1422]/95 text-white backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-8">
             <Link to="/" className="shrink-0 focus:outline-none">
@@ -73,7 +72,7 @@ export function PortalLayout({ children }: { children: ReactNode }) {
                     className={`bz-nav-link gap-1.5 text-[12px] tracking-[0.06em] uppercase transition-colors ${
                       isActive
                         ? 'font-bold text-white'
-                        : 'font-medium text-white/60 hover:text-white'
+                        : 'font-medium text-white/55 hover:text-white'
                     }`}
                   >
                     <item.icon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -92,7 +91,7 @@ export function PortalLayout({ children }: { children: ReactNode }) {
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
                   apiUp === true
-                    ? 'bg-[#FFFFFF]'
+                    ? 'bg-white'
                     : apiUp === false
                       ? 'bg-[#E8631A]'
                       : 'bg-white/30'
@@ -162,7 +161,7 @@ export function PortalLayout({ children }: { children: ReactNode }) {
         {children}
       </main>
 
-      <footer className="border-t border-white/10 bg-[#0B1422] px-4 py-4 text-center text-[11px] text-white/50">
+      <footer className="border-t border-white/10 bg-[#0B1422] px-4 py-4 text-center text-[11px] text-white/45">
         Bank Zenith is a fictional banking application developed for educational
         and hackathon demonstration purposes.
       </footer>

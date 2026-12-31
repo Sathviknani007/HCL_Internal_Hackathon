@@ -7,14 +7,14 @@ import { useToast } from '../components/ToastContext.tsx'
 
 const PASSWORD_REGEX =
   /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#^()_+=-]).{8,72}$/
-const MOBILE_REGEX = /^\+?\d{10,15}$/
+const MOBILE_REGEX = /^[+]?[0-9]{10,15}$/
 
 const PASSWORD_CHECKS = [
   { label: '8–72 chars', test: (v: string) => v.length >= 8 && v.length <= 72 },
   { label: 'Uppercase', test: (v: string) => /[A-Z]/.test(v) },
   { label: 'Lowercase', test: (v: string) => /[a-z]/.test(v) },
   { label: 'Number', test: (v: string) => /\d/.test(v) },
-  { label: 'Special', test: (v: string) => /[@$!%*?&#^()_+=-]/.test(v) },
+  { label: 'Special (@$!%*?&#^()_+=-)', test: (v: string) => /[@$!%*?&#^()_+=-]/.test(v) },
 ]
 
 export function ForgotPasswordPage() {
@@ -23,7 +23,6 @@ export function ForgotPasswordPage() {
   const { showToast } = useToast()
 
   const tokenFromUrl = searchParams.get('token') ?? ''
-
   const [step, setStep] = useState<'request' | 'reset'>(
     tokenFromUrl ? 'reset' : 'request',
   )
@@ -42,14 +41,12 @@ export function ForgotPasswordPage() {
     e.preventDefault()
     setFormError(null)
     const next: Record<string, string> = {}
-
     if (!MOBILE_REGEX.test(mobileNumber.trim())) {
       next.mobileNumber = 'Enter 10–15 digits (optional leading +).'
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      next.email = 'Enter a valid registered email address.'
+      next.email = 'Enter a valid email address.'
     }
-
     setErrors(next)
     if (Object.keys(next).length > 0) return
 
@@ -60,16 +57,16 @@ export function ForgotPasswordPage() {
         email: email.trim(),
       })
       setSubmittedUserId(res.userId)
-      setResetToken('') // Never auto-fill token from API response
+      setResetToken('')
       setErrors({})
       setStep('reset')
-      showToast('Check your email for the password reset token.', 'success')
+      showToast('Check your email for the reset token.', 'success')
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.body.validationErrors) setErrors(err.body.validationErrors)
         setFormError(err.body.message)
       } else {
-        setFormError('Unable to initiate password reset. Please try again.')
+        setFormError('Unable to initiate password reset.')
       }
     } finally {
       setSubmitting(false)
@@ -80,17 +77,13 @@ export function ForgotPasswordPage() {
     e.preventDefault()
     setFormError(null)
     const next: Record<string, string> = {}
-
-    if (!resetToken.trim()) {
-      next.resetToken = 'Paste the reset token sent to your email.'
-    }
+    if (!resetToken.trim()) next.resetToken = 'Paste the reset token from email.'
     if (!PASSWORD_REGEX.test(newPassword)) {
-      next.newPassword = 'Password must meet all requirements below.'
+      next.newPassword = 'Password must meet all rules below.'
     }
     if (confirmPassword !== newPassword) {
       next.confirmPassword = 'Passwords do not match.'
     }
-
     setErrors(next)
     if (Object.keys(next).length > 0) return
 
@@ -107,57 +100,51 @@ export function ForgotPasswordPage() {
         if (err.body.validationErrors) setErrors(err.body.validationErrors)
         setFormError(err.body.message)
       } else {
-        setFormError('Unable to reset password. Please try again.')
+        setFormError('Unable to reset password.')
       }
     } finally {
       setSubmitting(false)
     }
   }
 
-  const inputClass = (field: string) =>
-    `w-full rounded-lg border px-3.5 py-2.5 text-sm text-[#17243A] transition-colors outline-none placeholder:text-slate-400 focus:border-[#F36F21] focus:ring-2 focus:ring-[#F36F21]/15 ${
-      errors[field] ? 'border-[#B42318]' : 'border-[#D5DCE6]'
-    }`
-
   return (
     <AuthLayout
-      title={step === 'request' ? 'Forgot Password' : 'Reset Your Password'}
+      title={step === 'request' ? 'Forgot Password' : 'Reset Password'}
       subtitle={
         step === 'request'
-          ? 'Enter your registered mobile number and email to receive a reset token.'
-          : 'Paste the token from your email and choose a new password.'
+          ? 'Verify your registered mobile number and email to receive a reset token.'
+          : 'Paste the reset token from your email and choose a new password.'
       }
-      panelHeading="Account recovery made clear."
-      panelDescription="Reset tokens are emailed to your registered address and expire after 15 minutes. Completing a reset revokes all active sessions."
+      panelHeading="Account recovery."
+      panelDescription="Reset tokens expire after 15 minutes and revoking old sessions secures your account immediately."
     >
-      <div className="mb-5 flex items-center gap-2 text-xs font-bold">
+      <div className="mb-5 flex gap-6 border-b border-white/15 text-[11px] font-bold tracking-[0.12em] uppercase">
         <span
-          className={`rounded-md px-2.5 py-1 ${
+          className={`pb-2.5 ${
             step === 'request'
-              ? 'bg-[#17243A] text-white'
-              : 'bg-[#ECFDF5] text-[#0E7A4D]'
+              ? 'border-b-2 border-[#E8631A] text-white'
+              : 'text-white/45'
           }`}
         >
-          1. Request Reset
+          01 Request
         </span>
-        <span className="h-px w-6 bg-[#D5DCE6]" aria-hidden="true" />
         <span
-          className={`rounded-md px-2.5 py-1 ${
+          className={`pb-2.5 ${
             step === 'reset'
-              ? 'bg-[#17243A] text-white'
-              : 'bg-[#F6F7F9] text-[#526074]'
+              ? 'border-b-2 border-[#E8631A] text-white'
+              : 'text-white/45'
           }`}
         >
-          2. Set New Password
+          02 New Password
         </span>
       </div>
 
       {formError && (
         <div
-          className="mb-4 flex items-start gap-2.5 rounded-xl border border-[#B42318]/25 bg-[#FEF3F2] px-3.5 py-3 text-xs font-medium text-[#B42318]"
+          className="mb-4 flex items-start gap-2.5 rounded-lg border border-[#E8631A]/45 bg-[#E8631A]/12 px-3.5 py-3 text-xs font-medium text-white"
           role="alert"
         >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#E8631A]" />
           <span>{formError}</span>
         </div>
       )}
@@ -167,14 +154,13 @@ export function ForgotPasswordPage() {
           <div>
             <label
               htmlFor="fp-mobile"
-              className="mb-1 block text-xs font-bold tracking-[0.04em] text-[#17243A] uppercase"
+              className="mb-1 block text-[11px] font-bold tracking-[0.06em] text-white/75 uppercase"
             >
               Registered Mobile Number
             </label>
             <input
               id="fp-mobile"
               type="tel"
-              inputMode="tel"
               maxLength={16}
               placeholder="9876543210"
               value={mobileNumber}
@@ -182,111 +168,95 @@ export function ForgotPasswordPage() {
                 setMobileNumber(e.target.value.replace(/[^\d+]/g, ''))
                 setErrors((prev) => ({ ...prev, mobileNumber: '' }))
               }}
-              className={inputClass('mobileNumber')}
+              className={`bz-input ${errors.mobileNumber ? 'bz-input-error' : ''}`}
             />
             {errors.mobileNumber && (
-              <p className="mt-1 flex items-center gap-1 text-xs text-[#B42318]">
-                <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                {errors.mobileNumber}
-              </p>
+              <p className="mt-1 text-xs text-[#E8631A]">{errors.mobileNumber}</p>
             )}
           </div>
-
           <div>
             <label
               htmlFor="fp-email"
-              className="mb-1 block text-xs font-bold tracking-[0.04em] text-[#17243A] uppercase"
+              className="mb-1 block text-[11px] font-bold tracking-[0.06em] text-white/75 uppercase"
             >
               Registered Email
             </label>
             <input
               id="fp-email"
               type="email"
-              placeholder="asha@example.com"
+              placeholder="aarav@example.com"
               value={email}
               onChange={(e) => {
                 setEmail(e.target.value)
                 setErrors((prev) => ({ ...prev, email: '' }))
               }}
-              className={inputClass('email')}
+              className={`bz-input ${errors.email ? 'bz-input-error' : ''}`}
             />
             {errors.email && (
-              <p className="mt-1 flex items-center gap-1 text-xs text-[#B42318]">
-                <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                {errors.email}
-              </p>
+              <p className="mt-1 text-xs text-[#E8631A]">{errors.email}</p>
             )}
           </div>
-
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#F36F21] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#D95E16] disabled:opacity-70"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#E8631A] px-5 py-3 text-sm font-semibold text-white hover:bg-[#C95212] disabled:opacity-65"
           >
             {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-            {submitting ? 'Sending Reset Email…' : 'Send Reset Token'}
+            {submitting ? 'Sending…' : 'Send Reset Token'}
           </button>
-
-          <p className="pt-1 text-center text-sm text-[#526074]">
-            Remembered your password?{' '}
+          <p className="pt-1 text-center text-sm text-white/60">
+            Remembered it?{' '}
             <Link
               to="/login"
-              className="font-bold text-[#17243A] underline decoration-[#F36F21] decoration-2 underline-offset-4 hover:text-[#F36F21]"
+              className="font-bold text-white underline decoration-[#E8631A] decoration-2 underline-offset-4 hover:text-[#E8631A]"
             >
-              Back to Login
+              Back to login
             </Link>
           </p>
         </form>
       ) : (
         <form onSubmit={handleResetPassword} noValidate className="space-y-4">
-          <div className="flex items-start gap-2.5 rounded-xl border border-[#0E7A4D]/25 bg-[#ECFDF5] px-3.5 py-3 text-xs leading-relaxed text-[#0E7A4D]">
-            <MailCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <div className="flex items-start gap-2 rounded-lg border border-white/15 bg-white/5 px-3.5 py-3 text-xs text-white/80">
+            <MailCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#E8631A]" />
             <span>
-              <strong>Check your email</strong>
-              {submittedUserId ? ` (User ID: ${submittedUserId})` : ''}. Paste
-              the reset token from your email below. It expires in 15 minutes.
+              Check your email{submittedUserId ? ` (${submittedUserId})` : ''}{' '}
+              for the 15-minute reset token.
             </span>
           </div>
-
-          <div className="flex items-start gap-2 rounded-xl border border-[#F36F21]/25 bg-[#FFF4EC] px-3.5 py-2.5 text-xs text-[#202B3C]">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#F36F21]" aria-hidden="true" />
+          <div className="flex items-start gap-2 rounded-lg border border-white/10 bg-[#0B1422] px-3.5 py-2.5 text-xs text-white/60">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#E8631A]" />
             <span>
-              In local dev, the reset token email is printed in the backend
-              console as <code className="font-mono font-semibold">[DEV EMAIL]</code>.
+              In dev without SMTP, check backend logs for{' '}
+              <code className="font-mono text-white">[DEV EMAIL]</code>.
             </span>
           </div>
-
           <div>
             <label
               htmlFor="rp-token"
-              className="mb-1 block text-xs font-bold tracking-[0.04em] text-[#17243A] uppercase"
+              className="mb-1 block text-[11px] font-bold tracking-[0.06em] text-white/75 uppercase"
             >
-              Reset Token (from email)
+              Reset Token
             </label>
             <textarea
               id="rp-token"
               rows={2}
-              placeholder="Paste the reset token from your email"
+              placeholder="Paste token from email"
               value={resetToken}
               onChange={(e) => {
                 setResetToken(e.target.value)
                 setErrors((prev) => ({ ...prev, resetToken: '' }))
               }}
-              className={`${inputClass('resetToken')} font-mono text-xs`}
+              className={`bz-input font-mono text-xs ${errors.resetToken ? 'bz-input-error' : ''}`}
             />
             {errors.resetToken && (
-              <p className="mt-1 flex items-center gap-1 text-xs text-[#B42318]">
-                <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                {errors.resetToken}
-              </p>
+              <p className="mt-1 text-xs text-[#E8631A]">{errors.resetToken}</p>
             )}
           </div>
-
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label
                 htmlFor="rp-new-password"
-                className="mb-1 block text-xs font-bold tracking-[0.04em] text-[#17243A] uppercase"
+                className="mb-1 block text-[11px] font-bold tracking-[0.06em] text-white/75 uppercase"
               >
                 New Password
               </label>
@@ -294,44 +264,36 @@ export function ForgotPasswordPage() {
                 <input
                   id="rp-new-password"
                   type={showPassword ? 'text' : 'password'}
-                  placeholder="Create a strong password"
+                  placeholder="NewStrong@123"
                   value={newPassword}
                   onChange={(e) => {
                     setNewPassword(e.target.value)
                     setErrors((prev) => ({ ...prev, newPassword: '' }))
                   }}
-                  className={`${inputClass('newPassword')} pr-10`}
+                  className={`bz-input pr-10 ${errors.newPassword ? 'bz-input-error' : ''}`}
                 />
                 <button
                   type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-1 text-[#526074] hover:text-[#17243A]"
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  onClick={() => setShowPassword((p) => !p)}
+                  className="absolute top-1/2 right-2.5 -translate-y-1/2 text-white/55 hover:text-white"
+                  aria-label="Toggle password"
                 >
-                  {showPassword ? (
-                    <EyeOff className="h-4 w-4" />
-                  ) : (
-                    <Eye className="h-4 w-4" />
-                  )}
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
               {errors.newPassword && (
-                <p className="mt-1 flex items-center gap-1 text-xs text-[#B42318]">
-                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                  {errors.newPassword}
-                </p>
+                <p className="mt-1 text-xs text-[#E8631A]">{errors.newPassword}</p>
               )}
             </div>
-
             <div>
               <label
-                htmlFor="rp-confirm-password"
-                className="mb-1 block text-xs font-bold tracking-[0.04em] text-[#17243A] uppercase"
+                htmlFor="rp-confirm"
+                className="mb-1 block text-[11px] font-bold tracking-[0.06em] text-white/75 uppercase"
               >
-                Confirm New Password
+                Confirm Password
               </label>
               <input
-                id="rp-confirm-password"
+                id="rp-confirm"
                 type={showPassword ? 'text' : 'password'}
                 placeholder="Re-enter password"
                 value={confirmPassword}
@@ -339,53 +301,39 @@ export function ForgotPasswordPage() {
                   setConfirmPassword(e.target.value)
                   setErrors((prev) => ({ ...prev, confirmPassword: '' }))
                 }}
-                className={inputClass('confirmPassword')}
+                className={`bz-input ${errors.confirmPassword ? 'bz-input-error' : ''}`}
               />
               {errors.confirmPassword && (
-                <p className="mt-1 flex items-center gap-1 text-xs text-[#B42318]">
-                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                  {errors.confirmPassword}
-                </p>
+                <p className="mt-1 text-xs text-[#E8631A]">{errors.confirmPassword}</p>
               )}
             </div>
           </div>
-
-          <div className="flex flex-wrap gap-x-4 gap-y-1.5 rounded-xl bg-[#F6F7F9] px-3.5 py-2.5 text-[11px]">
+          <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-white/10 pt-3 text-[11px]">
             {PASSWORD_CHECKS.map((rule) => {
               const passed = rule.test(newPassword)
               return (
                 <span
                   key={rule.label}
-                  className={`inline-flex items-center gap-1 font-semibold ${
-                    passed ? 'text-[#0E7A4D]' : 'text-[#526074]'
-                  }`}
+                  className={`inline-flex items-center gap-1 ${passed ? 'text-white' : 'text-white/40'}`}
                 >
-                  <Check
-                    className={`h-3 w-3 ${passed ? 'opacity-100' : 'opacity-30'}`}
-                    aria-hidden="true"
-                  />
+                  <Check className={`h-3 w-3 ${passed ? 'text-[#E8631A]' : 'opacity-30'}`} />
                   {rule.label}
                 </span>
               )
             })}
           </div>
-
           <div className="flex gap-2.5">
             <button
               type="button"
-              onClick={() => {
-                setErrors({})
-                setFormError(null)
-                setStep('request')
-              }}
-              className="rounded-lg border border-[#E3E8EF] px-4 py-3 text-sm font-semibold text-[#17243A] hover:bg-[#F6F7F9]"
+              onClick={() => setStep('request')}
+              className="rounded-md border border-white/20 px-4 py-3 text-sm font-semibold text-white hover:bg-white/10"
             >
               Back
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#F36F21] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#D95E16] disabled:opacity-70"
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-md bg-[#E8631A] px-5 py-3 text-sm font-semibold text-white hover:bg-[#C95212] disabled:opacity-65"
             >
               {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
               {submitting ? 'Resetting…' : 'Reset Password'}

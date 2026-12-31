@@ -30,9 +30,10 @@ interface SignupForm {
 
 type FieldErrors = Record<string, string>
 
+/* Matches RegisterRequest.java exactly */
 const NAME_REGEX = /^[A-Za-z\s'-]+$/
 const PASSWORD_REGEX =
-  /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,72}$/
+  /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#^()_+=-]).{8,72}$/
 const MOBILE_REGEX = /^[+]?[0-9]{10,15}$/
 
 const PASSWORD_CHECKS = [
@@ -40,7 +41,7 @@ const PASSWORD_CHECKS = [
   { label: 'Uppercase', test: (v: string) => /[A-Z]/.test(v) },
   { label: 'Lowercase', test: (v: string) => /[a-z]/.test(v) },
   { label: 'Number', test: (v: string) => /\d/.test(v) },
-  { label: 'Special char', test: (v: string) => /[^A-Za-z0-9]/.test(v) },
+  { label: 'Special (@$!%*?&#^()_+=-)', test: (v: string) => /[@$!%*?&#^()_+=-]/.test(v) },
 ]
 
 export function SignupPage() {
@@ -68,10 +69,7 @@ export function SignupPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
-  const updateField = <K extends keyof SignupForm>(
-    key: K,
-    value: SignupForm[K],
-  ) => {
+  const updateField = <K extends keyof SignupForm>(key: K, value: SignupForm[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }))
     if (errors[key]) {
       setErrors((prev) => {
@@ -93,21 +91,16 @@ export function SignupPage() {
     const addr = form.address.trim()
 
     if (first.length < 2 || first.length > 100 || !NAME_REGEX.test(first)) {
-      next.firstName =
-        "Use 2–100 characters (letters, spaces, -, or ' only)."
+      next.firstName = "Use 2–100 chars (letters, spaces, -, or ')."
     }
     if (last.length < 1 || last.length > 100 || !NAME_REGEX.test(last)) {
-      next.lastName = "Use 1–100 characters (letters, spaces, -, or ' only)."
+      next.lastName = "Use 1–100 chars (letters, spaces, -, or ')."
     }
-    if (
-      !email ||
-      email.length > 100 ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-    ) {
-      next.email = 'Enter a valid email address (max 100 chars).'
+    if (!email || email.length > 100 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      next.email = 'Enter a valid email (max 100 chars).'
     }
     if (!/^\d{11}$/.test(acct)) {
-      next.accountNumber = 'Account number must be exactly 11 digits.'
+      next.accountNumber = 'Must be exactly 11 digits.'
     }
     if (!MOBILE_REGEX.test(mobile)) {
       next.mobileNumber = 'Enter 10–15 digits (optional leading +).'
@@ -116,12 +109,11 @@ export function SignupPage() {
       next.address = 'Address must be 5–255 characters.'
     }
     if (!PASSWORD_REGEX.test(form.password)) {
-      next.password = 'Password must meet all rules listed below.'
+      next.password = 'Password must meet all rules below.'
     }
     if (form.confirmPassword !== form.password) {
       next.confirmPassword = 'Passwords do not match.'
     }
-
     setErrors(next)
     return Object.keys(next).length === 0
   }
@@ -150,9 +142,7 @@ export function SignupPage() {
       showToast(`Verification email sent! User ID: ${result.userId}.`, 'success')
     } catch (err) {
       if (err instanceof ApiError) {
-        if (err.body.validationErrors) {
-          setErrors(err.body.validationErrors)
-        }
+        if (err.body.validationErrors) setErrors(err.body.validationErrors)
         setFormError(err.body.message)
       } else {
         setFormError('Unable to create account. Please try again.')
@@ -184,22 +174,15 @@ export function SignupPage() {
       navigate('/dashboard', { replace: true })
     } catch (err) {
       if (err instanceof ApiError) {
-        if (err.body.validationErrors) {
-          setErrors(err.body.validationErrors)
-        }
+        if (err.body.validationErrors) setErrors(err.body.validationErrors)
         setFormError(err.body.message)
       } else {
-        setFormError('Email OTP verification failed. Please try again.')
+        setFormError('Email OTP verification failed.')
       }
     } finally {
       setSubmitting(false)
     }
   }
-
-  const inputClass = (field: string) =>
-    `w-full rounded-lg border px-3.5 py-2.5 text-sm text-[#17243A] transition-colors outline-none placeholder:text-slate-400 focus:border-[#F36F21] focus:ring-2 focus:ring-[#F36F21]/15 ${
-      errors[field] ? 'border-[#B42318]' : 'border-[#D5DCE6]'
-    }`
 
   return (
     <AuthLayout
@@ -209,38 +192,36 @@ export function SignupPage() {
           ? 'Register to receive your unique BZ User ID and verify your email via OTP.'
           : 'Enter the 6-digit verification code sent to your email address.'
       }
-      panelHeading="Start your digital credit card journey."
-      panelDescription="Your account receives a server-generated BZXXXXXX User ID and is activated once your email verification OTP is confirmed."
+      panelHeading="Start your journey."
+      panelDescription="Your account receives a server-generated BZXXXXXX User ID and activates once your email OTP is verified."
     >
-      {/* 2-step indicator */}
-      <div className="mb-5 flex items-center gap-2 text-xs font-bold">
+      <div className="mb-5 flex gap-6 border-b border-white/15 text-[11px] font-bold tracking-[0.12em] uppercase">
         <span
-          className={`rounded-md px-2.5 py-1 ${
+          className={`pb-2.5 ${
             step === 'form'
-              ? 'bg-[#17243A] text-white'
-              : 'bg-[#ECFDF5] text-[#0E7A4D]'
+              ? 'border-b-2 border-[#E8631A] text-white'
+              : 'text-white/45'
           }`}
         >
-          1. Account Details
+          01 Details
         </span>
-        <span className="h-px w-6 bg-[#D5DCE6]" aria-hidden="true" />
         <span
-          className={`rounded-md px-2.5 py-1 ${
+          className={`pb-2.5 ${
             step === 'verify'
-              ? 'bg-[#17243A] text-white'
-              : 'bg-[#F6F7F9] text-[#526074]'
+              ? 'border-b-2 border-[#E8631A] text-white'
+              : 'text-white/45'
           }`}
         >
-          2. Email OTP
+          02 Email OTP
         </span>
       </div>
 
       {formError && (
         <div
-          className="mb-4 flex items-start gap-2.5 rounded-xl border border-[#B42318]/25 bg-[#FEF3F2] px-3.5 py-3 text-xs font-medium text-[#B42318]"
+          className="mb-4 flex items-start gap-2.5 rounded-lg border border-[#E8631A]/45 bg-[#E8631A]/12 px-3.5 py-3 text-xs font-medium text-white"
           role="alert"
         >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#E8631A]" />
           <span>{formError}</span>
         </div>
       )}
@@ -251,7 +232,7 @@ export function SignupPage() {
             <div>
               <label
                 htmlFor="signup-first-name"
-                className="mb-1 block text-xs font-bold tracking-[0.04em] text-[#17243A] uppercase"
+                className="mb-1 block text-[11px] font-bold tracking-[0.06em] text-white/75 uppercase"
               >
                 First Name
               </label>
@@ -261,21 +242,16 @@ export function SignupPage() {
                 placeholder="Aarav"
                 value={form.firstName}
                 onChange={(e) => updateField('firstName', e.target.value)}
-                className={inputClass('firstName')}
-                aria-invalid={Boolean(errors.firstName)}
+                className={`bz-input ${errors.firstName ? 'bz-input-error' : ''}`}
               />
               {errors.firstName && (
-                <p className="mt-1 flex items-center gap-1 text-xs text-[#B42318]">
-                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                  {errors.firstName}
-                </p>
+                <p className="mt-1 text-xs text-[#E8631A]">{errors.firstName}</p>
               )}
             </div>
-
             <div>
               <label
                 htmlFor="signup-last-name"
-                className="mb-1 block text-xs font-bold tracking-[0.04em] text-[#17243A] uppercase"
+                className="mb-1 block text-[11px] font-bold tracking-[0.06em] text-white/75 uppercase"
               >
                 Last Name
               </label>
@@ -285,14 +261,10 @@ export function SignupPage() {
                 placeholder="Sharma"
                 value={form.lastName}
                 onChange={(e) => updateField('lastName', e.target.value)}
-                className={inputClass('lastName')}
-                aria-invalid={Boolean(errors.lastName)}
+                className={`bz-input ${errors.lastName ? 'bz-input-error' : ''}`}
               />
               {errors.lastName && (
-                <p className="mt-1 flex items-center gap-1 text-xs text-[#B42318]">
-                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                  {errors.lastName}
-                </p>
+                <p className="mt-1 text-xs text-[#E8631A]">{errors.lastName}</p>
               )}
             </div>
           </div>
@@ -301,56 +273,42 @@ export function SignupPage() {
             <div>
               <label
                 htmlFor="signup-email"
-                className="mb-1 block text-xs font-bold tracking-[0.04em] text-[#17243A] uppercase"
+                className="mb-1 block text-[11px] font-bold tracking-[0.06em] text-white/75 uppercase"
               >
-                Email Address
+                Email
               </label>
               <input
                 id="signup-email"
                 type="email"
-                autoComplete="email"
                 placeholder="aarav@example.com"
                 value={form.email}
                 onChange={(e) => updateField('email', e.target.value)}
-                className={inputClass('email')}
-                aria-invalid={Boolean(errors.email)}
+                className={`bz-input ${errors.email ? 'bz-input-error' : ''}`}
               />
               {errors.email && (
-                <p className="mt-1 flex items-center gap-1 text-xs text-[#B42318]">
-                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                  {errors.email}
-                </p>
+                <p className="mt-1 text-xs text-[#E8631A]">{errors.email}</p>
               )}
             </div>
-
             <div>
               <label
                 htmlFor="signup-mobile"
-                className="mb-1 block text-xs font-bold tracking-[0.04em] text-[#17243A] uppercase"
+                className="mb-1 block text-[11px] font-bold tracking-[0.06em] text-white/75 uppercase"
               >
                 Mobile Number
               </label>
               <input
                 id="signup-mobile"
                 type="tel"
-                inputMode="tel"
                 maxLength={16}
                 placeholder="9876543210"
                 value={form.mobileNumber}
                 onChange={(e) =>
-                  updateField(
-                    'mobileNumber',
-                    e.target.value.replace(/[^\d+]/g, ''),
-                  )
+                  updateField('mobileNumber', e.target.value.replace(/[^\d+]/g, ''))
                 }
-                className={inputClass('mobileNumber')}
-                aria-invalid={Boolean(errors.mobileNumber)}
+                className={`bz-input ${errors.mobileNumber ? 'bz-input-error' : ''}`}
               />
               {errors.mobileNumber && (
-                <p className="mt-1 flex items-center gap-1 text-xs text-[#B42318]">
-                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                  {errors.mobileNumber}
-                </p>
+                <p className="mt-1 text-xs text-[#E8631A]">{errors.mobileNumber}</p>
               )}
             </div>
           </div>
@@ -358,7 +316,7 @@ export function SignupPage() {
           <div>
             <label
               htmlFor="signup-account"
-              className="mb-1 block text-xs font-bold tracking-[0.04em] text-[#17243A] uppercase"
+              className="mb-1 block text-[11px] font-bold tracking-[0.06em] text-white/75 uppercase"
             >
               Account Number (11 digits)
             </label>
@@ -372,21 +330,17 @@ export function SignupPage() {
               onChange={(e) =>
                 updateField('accountNumber', e.target.value.replace(/\D/g, ''))
               }
-              className={inputClass('accountNumber')}
-              aria-invalid={Boolean(errors.accountNumber)}
+              className={`bz-input tabular-nums ${errors.accountNumber ? 'bz-input-error' : ''}`}
             />
             {errors.accountNumber && (
-              <p className="mt-1 flex items-center gap-1 text-xs text-[#B42318]">
-                <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                {errors.accountNumber}
-              </p>
+              <p className="mt-1 text-xs text-[#E8631A]">{errors.accountNumber}</p>
             )}
           </div>
 
           <div>
             <label
               htmlFor="signup-address"
-              className="mb-1 block text-xs font-bold tracking-[0.04em] text-[#17243A] uppercase"
+              className="mb-1 block text-[11px] font-bold tracking-[0.06em] text-white/75 uppercase"
             >
               Residential Address
             </label>
@@ -396,14 +350,10 @@ export function SignupPage() {
               placeholder="123 MG Road, Bengaluru"
               value={form.address}
               onChange={(e) => updateField('address', e.target.value)}
-              className={inputClass('address')}
-              aria-invalid={Boolean(errors.address)}
+              className={`bz-input ${errors.address ? 'bz-input-error' : ''}`}
             />
             {errors.address && (
-              <p className="mt-1 flex items-center gap-1 text-xs text-[#B42318]">
-                <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                {errors.address}
-              </p>
+              <p className="mt-1 text-xs text-[#E8631A]">{errors.address}</p>
             )}
           </div>
 
@@ -411,7 +361,7 @@ export function SignupPage() {
             <div>
               <label
                 htmlFor="signup-password"
-                className="mb-1 block text-xs font-bold tracking-[0.04em] text-[#17243A] uppercase"
+                className="mb-1 block text-[11px] font-bold tracking-[0.06em] text-white/75 uppercase"
               >
                 Password
               </label>
@@ -419,73 +369,57 @@ export function SignupPage() {
                 <input
                   id="signup-password"
                   type={showPassword ? 'text' : 'password'}
-                  autoComplete="new-password"
-                  placeholder="Create a strong password"
+                  placeholder="StrongPass@123"
                   value={form.password}
                   onChange={(e) => updateField('password', e.target.value)}
-                  className={`${inputClass('password')} pr-10`}
-                  aria-invalid={Boolean(errors.password)}
+                  className={`bz-input pr-10 ${errors.password ? 'bz-input-error' : ''}`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-1 text-[#526074] hover:text-[#17243A]"
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute top-1/2 right-2.5 -translate-y-1/2 text-white/55 hover:text-white"
+                  aria-label="Toggle password"
                 >
-                  {showPassword ? (
-                    <EyeOff className="h-4 w-4" />
-                  ) : (
-                    <Eye className="h-4 w-4" />
-                  )}
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
               {errors.password && (
-                <p className="mt-1 flex items-center gap-1 text-xs text-[#B42318]">
-                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                  {errors.password}
-                </p>
+                <p className="mt-1 text-xs text-[#E8631A]">{errors.password}</p>
               )}
             </div>
-
             <div>
               <label
-                htmlFor="signup-confirm-password"
-                className="mb-1 block text-xs font-bold tracking-[0.04em] text-[#17243A] uppercase"
+                htmlFor="signup-confirm"
+                className="mb-1 block text-[11px] font-bold tracking-[0.06em] text-white/75 uppercase"
               >
                 Confirm Password
               </label>
               <input
-                id="signup-confirm-password"
+                id="signup-confirm"
                 type={showPassword ? 'text' : 'password'}
-                autoComplete="new-password"
                 placeholder="Re-enter password"
                 value={form.confirmPassword}
                 onChange={(e) => updateField('confirmPassword', e.target.value)}
-                className={inputClass('confirmPassword')}
-                aria-invalid={Boolean(errors.confirmPassword)}
+                className={`bz-input ${errors.confirmPassword ? 'bz-input-error' : ''}`}
               />
               {errors.confirmPassword && (
-                <p className="mt-1 flex items-center gap-1 text-xs text-[#B42318]">
-                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                  {errors.confirmPassword}
-                </p>
+                <p className="mt-1 text-xs text-[#E8631A]">{errors.confirmPassword}</p>
               )}
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-x-4 gap-y-1.5 rounded-xl bg-[#F6F7F9] px-3.5 py-2.5 text-[11px]">
+          <div className="flex flex-wrap gap-x-4 gap-y-1.5 border-t border-white/10 pt-3 text-[11px]">
             {PASSWORD_CHECKS.map((rule) => {
               const passed = rule.test(form.password)
               return (
                 <span
                   key={rule.label}
-                  className={`inline-flex items-center gap-1 font-semibold ${
-                    passed ? 'text-[#0E7A4D]' : 'text-[#526074]'
+                  className={`inline-flex items-center gap-1 font-medium ${
+                    passed ? 'text-white' : 'text-white/40'
                   }`}
                 >
                   <Check
-                    className={`h-3 w-3 ${passed ? 'opacity-100' : 'opacity-30'}`}
-                    aria-hidden="true"
+                    className={`h-3 w-3 ${passed ? 'text-[#E8631A]' : 'opacity-30'}`}
                   />
                   {rule.label}
                 </span>
@@ -496,11 +430,9 @@ export function SignupPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#F36F21] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#D95E16] disabled:cursor-not-allowed disabled:opacity-70"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#E8631A] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#C95212] disabled:opacity-65"
           >
-            {submitting && (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            )}
+            {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
             {submitting ? 'Creating Account…' : 'Create Account & Send Email OTP'}
           </button>
 
@@ -508,48 +440,47 @@ export function SignupPage() {
             type="button"
             onClick={() => {
               enterDemoMode()
-              showToast('Entered UI Demo Mode (no backend required).', 'info')
+              showToast('Entered UI Demo Mode.', 'info')
               navigate('/dashboard')
             }}
-            className="w-full rounded-lg border border-[#17243A]/20 bg-[#F6F7F9] px-5 py-2.5 text-xs font-bold text-[#17243A] transition-colors hover:border-[#17243A] hover:bg-white"
+            className="w-full rounded-md border border-white/20 px-5 py-2.5 text-xs font-semibold text-white/85 transition-colors hover:border-[#E8631A] hover:text-white"
           >
-            Skip Backend & Preview Full Portal (UI Demo Mode)
+            Preview Full Portal Without Backend (Demo Mode)
           </button>
 
-          <p className="pt-1 text-center text-sm text-[#526074]">
+          <p className="pt-1 text-center text-sm text-white/60">
             Already have an account?{' '}
             <Link
               to="/login"
-              className="font-bold text-[#17243A] underline decoration-[#F36F21] decoration-2 underline-offset-4 hover:text-[#F36F21]"
+              className="font-bold text-white underline decoration-[#E8631A] decoration-2 underline-offset-4 hover:text-[#E8631A]"
             >
-              Login
+              Log in
             </Link>
           </p>
         </form>
       ) : (
         <form onSubmit={handleVerify} noValidate className="space-y-5">
           {registration && (
-            <div className="rounded-xl border border-[#17243A]/15 bg-[#17243A] p-4 text-white">
+            <div className="rounded-xl border border-white/15 bg-[#0B1422] p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="text-[10.5px] font-bold tracking-[0.08em] text-[#FFB380] uppercase">
-                    Your New Login User ID (Save This)
+                  <p className="text-[10px] font-bold tracking-[0.14em] text-[#E8631A] uppercase">
+                    Your Login User ID
                   </p>
-                  <p className="tabular-nums mt-0.5 text-2xl font-extrabold tracking-[0.08em]">
+                  <p className="tabular-nums mt-0.5 text-2xl font-extrabold tracking-[0.08em] text-white">
                     {registration.userId}
                   </p>
                 </div>
-                <div className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-bold">
-                  <Clock className="h-3.5 w-3.5 text-[#F36F21]" aria-hidden="true" />
+                <div className="inline-flex items-center gap-1.5 text-xs font-bold text-white/80">
+                  <Clock className="h-3.5 w-3.5 text-[#E8631A]" />
                   <span className="tabular-nums">
                     {countdown.isExpired ? 'Expired' : countdown.formatted}
                   </span>
                 </div>
               </div>
-              <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-slate-300">
-                <MailCheck className="h-3.5 w-3.5 text-[#4ADE80]" />
-                Email OTP sent to{' '}
-                <strong className="text-white">{registration.email}</strong>
+              <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-white/60">
+                <MailCheck className="h-3.5 w-3.5 text-[#E8631A]" />
+                Sent to <strong className="text-white">{registration.email}</strong>
               </p>
             </div>
           )}
@@ -557,7 +488,7 @@ export function SignupPage() {
           <div>
             <label
               htmlFor="verify-email-otp"
-              className="mb-1.5 block text-xs font-bold tracking-[0.04em] text-[#17243A] uppercase"
+              className="mb-1.5 block text-[11px] font-bold tracking-[0.08em] text-white/75 uppercase"
             >
               6-Digit Email OTP
             </label>
@@ -565,7 +496,6 @@ export function SignupPage() {
               id="verify-email-otp"
               type="text"
               inputMode="numeric"
-              autoComplete="one-time-code"
               maxLength={6}
               placeholder="333444"
               value={emailOtp}
@@ -573,35 +503,34 @@ export function SignupPage() {
                 setEmailOtp(e.target.value.replace(/\D/g, ''))
                 if (errors.emailOtp) setErrors({})
               }}
-              className={`${inputClass('emailOtp')} tabular-nums text-center text-lg font-extrabold tracking-[0.35em]`}
+              className={`bz-input tabular-nums text-center text-lg font-extrabold tracking-[0.35em] ${
+                errors.emailOtp ? 'bz-input-error' : ''
+              }`}
             />
             {errors.emailOtp && (
-              <p className="mt-1.5 flex items-center gap-1 text-xs text-[#B42318]">
-                <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                {errors.emailOtp}
-              </p>
+              <p className="mt-1.5 text-xs text-[#E8631A]">{errors.emailOtp}</p>
             )}
           </div>
 
-          <div className="flex items-start gap-2 rounded-xl border border-[#F36F21]/25 bg-[#FFF4EC] px-3.5 py-2.5 text-xs text-[#202B3C]">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#F36F21]" aria-hidden="true" />
+          <div className="flex items-start gap-2 rounded-lg border border-white/15 bg-white/5 px-3.5 py-2.5 text-xs text-white/70">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#E8631A]" />
             <span>
-              In local dev without SMTP, check backend logs for{' '}
-              <code className="font-mono font-semibold">[DEV EMAIL]</code>.
+              In dev without SMTP, check backend logs for{' '}
+              <code className="font-mono text-white">[DEV EMAIL]</code>.
             </span>
           </div>
 
           <button
             type="submit"
             disabled={submitting || countdown.isExpired}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#F36F21] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#D95E16] disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#E8631A] px-5 py-3 text-sm font-semibold text-white hover:bg-[#C95212] disabled:opacity-60"
           >
             {submitting ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+              <ShieldCheck className="h-4 w-4" />
             )}
-            {submitting ? 'Verifying…' : 'Verify Email & Activate Account'}
+            {submitting ? 'Verifying…' : 'Verify & Activate Account'}
           </button>
         </form>
       )}

@@ -90,23 +90,23 @@ export function Footer() {
           onClick={() => setLegalModal(null)}
         >
           <div
-            className="relative w-full max-w-md rounded-xl bg-white p-6 text-[#1C2635] shadow-2xl"
+            className="relative w-full max-w-md rounded-xl border border-white/15 bg-[#0F1B2D] p-6 text-white shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               type="button"
               onClick={() => setLegalModal(null)}
-              className="absolute top-4 right-4 rounded-md p-1 text-[#525F72] hover:bg-[#F7F7F5]"
+              className="absolute top-4 right-4 rounded-md p-1 text-white/60 hover:bg-white/10 hover:text-white"
               aria-label="Close legal notice"
             >
               <X className="h-4 w-4" />
             </button>
-            <h3 className="text-lg font-bold text-[#0F1B2D]">
+            <h3 className="text-lg font-bold text-white">
               {legalModal === 'privacy'
                 ? 'Privacy Policy'
                 : 'Terms and Conditions'}
             </h3>
-            <p className="mt-2.5 text-sm leading-relaxed text-[#525F72]">
+            <p className="mt-2.5 text-sm leading-relaxed text-white/65">
               Bank Zenith is a fictional banking application developed for
               educational and hackathon demonstration purposes. No real banking
               services or financial transactions are performed.
@@ -114,7 +114,7 @@ export function Footer() {
             <button
               type="button"
               onClick={() => setLegalModal(null)}
-              className="mt-5 w-full rounded-md bg-[#0F1B2D] py-2.5 text-sm font-semibold text-white hover:bg-[#1C2C44]"
+              className="mt-5 w-full rounded-md bg-[#E8631A] py-2.5 text-sm font-semibold text-white hover:bg-[#C95212]"
             >
               Close
             </button>
