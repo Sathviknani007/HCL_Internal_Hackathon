@@ -3,6 +3,7 @@ package com.hackathon.backend.service;
 import com.hackathon.backend.dto.card.CardProductResponse;
 import com.hackathon.backend.dto.card.CardResponse;
 import com.hackathon.backend.dto.card.IssuedCardResponse;
+import com.hackathon.backend.dto.notification.UserNotification;
 import com.hackathon.backend.entity.AuditEventType;
 import com.hackathon.backend.entity.AuditOutcome;
 import com.hackathon.backend.entity.CardProduct;
@@ -20,6 +21,7 @@ import com.hackathon.backend.security.UserPrincipal;
 import com.hackathon.backend.util.SimulatedCardNumberGenerator;
 import com.hackathon.backend.util.TokenHashUtils;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,6 +44,7 @@ public class CardService {
     private final SimulatedCardNumberGenerator cardNumberGenerator;
     private final PasswordEncoder passwordEncoder;
     private final AuditLogService auditLogService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
     public List<CardProductResponse> getActiveCardProducts() {
@@ -147,6 +150,19 @@ public class CardService {
                         + ", maskedCardNumber=" + maskedCardNumber
                         + ", status=" + savedCard.getStatus()
         );
+        String email = (customer.getUser() != null) ? customer.getUser().getEmail() : customer.getEmail();
+        eventPublisher.publishEvent(new NotificationEvent(
+                email,
+                new UserNotification(
+                        "CARD_ISSUED",
+                        "Credit Card Issued",
+                        "Your " + savedCard.getCardType() + " card (" + maskedCardNumber + ") is ready for PIN activation.",
+                        application.getId(),
+                        savedCard.getId(),
+                        savedCard.getStatus().name(),
+                        now
+                )
+        ));
 
         return new IssuedCardResponse(
                 savedCard.getId(),

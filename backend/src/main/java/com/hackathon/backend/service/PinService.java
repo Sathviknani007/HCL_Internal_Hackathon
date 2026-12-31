@@ -1,5 +1,6 @@
 package com.hackathon.backend.service;
 
+import com.hackathon.backend.dto.notification.UserNotification;
 import com.hackathon.backend.dto.pin.PinSetupResponse;
 import com.hackathon.backend.dto.pin.SetupPinRequest;
 import com.hackathon.backend.dto.pin.VerifyPinRequest;
@@ -20,6 +21,7 @@ import com.hackathon.backend.util.DataMaskingUtils;
 import com.hackathon.backend.util.SimulatedCardNumberGenerator;
 import com.hackathon.backend.util.TokenHashUtils;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -39,6 +41,7 @@ public class PinService {
     private final PinAttemptService pinAttemptService;
     private final PasswordEncoder passwordEncoder;
     private final AuditLogService auditLogService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(noRollbackFor = {UnauthorizedException.class, ApiException.class})
     public VerifyPinResponse verifyCredentials(UserPrincipal principal, VerifyPinRequest request) {
@@ -122,6 +125,18 @@ public class PinService {
                 correlationId,
                 "status=" + CardStatus.ACTIVE + ", maskedCardNumber=" + card.getMaskedCardNumber()
         );
+        eventPublisher.publishEvent(new NotificationEvent(
+                principal.getEmail(),
+                new UserNotification(
+                        "CARD_ACTIVATED",
+                        "Card Activated",
+                        "Your card (" + card.getMaskedCardNumber() + ") is now ACTIVE.",
+                        card.getApplication().getId(),
+                        card.getId(),
+                        CardStatus.ACTIVE.name(),
+                        now
+                )
+        ));
 
         return new PinSetupResponse(
                 card.getId(),

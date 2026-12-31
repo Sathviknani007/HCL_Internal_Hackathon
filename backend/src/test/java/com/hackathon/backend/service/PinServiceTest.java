@@ -45,6 +45,7 @@ class PinServiceTest {
     @Mock private PinCredentialRepository pinCredentialRepository;
     @Mock private PinAttemptService pinAttemptService;
     @Mock private AuditLogService auditLogService;
+    @Mock private org.springframework.context.ApplicationEventPublisher eventPublisher;
 
     private PinService pinService;
     private PasswordEncoder encoder;
@@ -58,7 +59,7 @@ class PinServiceTest {
     @BeforeEach
     void setUp() {
         encoder = new BCryptPasswordEncoder(4); // fast rounds for unit test
-        pinService = new PinService(creditCardRepository, pinCredentialRepository, pinAttemptService, encoder, auditLogService);
+        pinService = new PinService(creditCardRepository, pinCredentialRepository, pinAttemptService, encoder, auditLogService, eventPublisher);
 
         User user = User.builder().username("alice").email("alice@example.com").passwordHash("hash").role(Role.ROLE_USER).enabled(true).build();
         user.setId(UUID.randomUUID());

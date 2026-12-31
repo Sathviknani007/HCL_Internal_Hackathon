@@ -43,6 +43,7 @@ class CreditRatingServiceTest {
     @Mock private CreditCardApplicationRepository applicationRepository;
     @Mock private ApplicationStatusHistoryRepository statusHistoryRepository;
     @Mock private AuditLogService auditLogService;
+    @Mock private org.springframework.context.ApplicationEventPublisher eventPublisher;
 
     private CreditRatingService service;
     private Customer customer;
@@ -53,7 +54,7 @@ class CreditRatingServiceTest {
     void setUp() {
         service = new CreditRatingService(
                 creditScoreRepository, creditScoreHistoryRepository, applicationRepository,
-                statusHistoryRepository, new CreditScoreCalculator(), new CreditScoreMapper(), auditLogService
+                statusHistoryRepository, new CreditScoreCalculator(), new CreditScoreMapper(), auditLogService, eventPublisher
         );
         userId = UUID.randomUUID();
         customer = new Customer();

@@ -48,6 +48,7 @@ class CreditCardApplicationServiceTest {
     @Mock private ApprovalService approvalService;
     @Mock private CardService cardService;
     @Mock private AuditLogService auditLogService;
+    @Mock private org.springframework.context.ApplicationEventPublisher eventPublisher;
 
     private CreditCardApplicationService service;
     private UserPrincipal principal;
@@ -58,7 +59,7 @@ class CreditCardApplicationServiceTest {
         service = new CreditCardApplicationService(
                 customerService, applicationRepository, statusHistoryRepository,
                 creditRatingService, approvalService, cardService,
-                new ApplicationReferenceGenerator(), new ApplicationMapper(), auditLogService
+                new ApplicationReferenceGenerator(), new ApplicationMapper(), auditLogService, eventPublisher
         );
         User user = User.builder().username("bob").email("bob@example.com").passwordHash("hash").role(Role.ROLE_USER).enabled(true).build();
         user.setId(UUID.randomUUID());

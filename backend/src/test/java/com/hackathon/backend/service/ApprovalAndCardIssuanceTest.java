@@ -47,6 +47,7 @@ class ApprovalAndCardIssuanceTest {
     @Mock private ApplicationStatusHistoryRepository statusHistoryRepository;
     @Mock private CardService cardService;
     @Mock private AuditLogService auditLogService;
+    @Mock private org.springframework.context.ApplicationEventPublisher eventPublisher;
 
     private ApprovalService approvalService;
     private Customer customer;
@@ -57,7 +58,7 @@ class ApprovalAndCardIssuanceTest {
     void setUp() {
         approvalService = new ApprovalService(
                 approvalDecisionRepository, cardProductRepository, applicationRepository,
-                statusHistoryRepository, cardService, auditLogService
+                statusHistoryRepository, cardService, auditLogService, eventPublisher
         );
         userId = UUID.randomUUID();
         customer = new Customer();

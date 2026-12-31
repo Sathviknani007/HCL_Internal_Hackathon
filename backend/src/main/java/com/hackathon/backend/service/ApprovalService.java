@@ -3,6 +3,7 @@ package com.hackathon.backend.service;
 import com.hackathon.backend.dto.approval.ApprovalDecisionResponse;
 import com.hackathon.backend.dto.card.IssuedCardResponse;
 import com.hackathon.backend.dto.creditrating.CreditAssessmentResult;
+import com.hackathon.backend.dto.notification.UserNotification;
 import com.hackathon.backend.entity.ApplicationStatus;
 import com.hackathon.backend.entity.ApplicationStatusHistory;
 import com.hackathon.backend.entity.ApprovalDecision;
@@ -20,6 +21,7 @@ import com.hackathon.backend.repository.CardProductRepository;
 import com.hackathon.backend.repository.CreditCardApplicationRepository;
 import com.hackathon.backend.security.UserPrincipal;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,6 +44,7 @@ public class ApprovalService {
     private final ApplicationStatusHistoryRepository statusHistoryRepository;
     private final CardService cardService;
     private final AuditLogService auditLogService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public ApprovalOutcomeResult evaluateAndIssue(
@@ -89,6 +92,19 @@ public class ApprovalService {
                     correlationId,
                     "score=" + score + ", decision=DOCUMENTS_REQUIRED"
             );
+            String email = (customer.getUser() != null) ? customer.getUser().getEmail() : customer.getEmail();
+            eventPublisher.publishEvent(new NotificationEvent(
+                    email,
+                    new UserNotification(
+                            "ADDITIONAL_DOCUMENTS_REQUIRED",
+                            "Additional Documents Required",
+                            DOCUMENTS_REQUIRED_MESSAGE,
+                            application.getId(),
+                            null,
+                            ApplicationStatus.ADDITIONAL_DOCUMENTS_REQUIRED.name(),
+                            now
+                    )
+            ));
 
             return new ApprovalOutcomeResult(toResponse(saved), null);
         }
@@ -128,6 +144,19 @@ public class ApprovalService {
                 "score=" + score + ", decision=APPROVED, cardType=" + product.getCardType()
                         + ", creditLimit=" + product.getCreditLimit()
         );
+        String email = (customer.getUser() != null) ? customer.getUser().getEmail() : customer.getEmail();
+        eventPublisher.publishEvent(new NotificationEvent(
+                email,
+                new UserNotification(
+                        "APPLICATION_APPROVED",
+                        "Application Approved",
+                        approvedMessage,
+                        application.getId(),
+                        null,
+                        ApplicationStatus.APPROVED.name(),
+                        now
+                )
+        ));
 
         IssuedCardResponse issuedCard = cardService.issueCardForApprovedApplication(
                 customer, application, product, actorUserId, correlationId
