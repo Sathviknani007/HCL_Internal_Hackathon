@@ -1,14 +1,26 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Menu, X } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { LayoutDashboard, LogOut, Menu, X } from 'lucide-react'
+import { useAuth } from '../context/AuthContext.tsx'
 import { NAV_LINKS } from '../data/landingData.ts'
 import { BrandLogo } from './BrandLogo.tsx'
+import { useToast } from './ToastContext.tsx'
 
 export function Navbar() {
+  const navigate = useNavigate()
+  const { isAuthenticated, logout } = useAuth()
+  const { showToast } = useToast()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const [scrollProgress, setScrollProgress] = useState(0)
   const [activeHref, setActiveHref] = useState('#home')
+
+  const handleLogout = async () => {
+    setMobileOpen(false)
+    await logout()
+    showToast('Logged out successfully.', 'info')
+    navigate('/', { replace: true })
+  }
 
   useEffect(() => {
     const handleScroll = () => {
@@ -96,18 +108,40 @@ export function Navbar() {
 
         {/* Desktop actions */}
         <div className="hidden items-center gap-2.5 lg:flex">
-          <Link
-            to="/login"
-            className="rounded-lg border border-[#17243A]/20 px-4 py-2 text-[13.5px] font-semibold text-[#17243A] transition-colors hover:border-[#17243A] hover:bg-[#F6F7F9]"
-          >
-            Login
-          </Link>
-          <Link
-            to="/signup"
-            className="rounded-lg bg-[#F36F21] px-4 py-2 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#D95E16]"
-          >
-            Get Started
-          </Link>
+          {isAuthenticated ? (
+            <>
+              <Link
+                to="/dashboard"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#17243A] px-4 py-2 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#223452]"
+              >
+                <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
+                Dashboard
+              </Link>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#17243A]/20 px-4 py-2 text-[13.5px] font-semibold text-[#17243A] transition-colors hover:border-[#17243A] hover:bg-[#F6F7F9]"
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                Logout
+              </button>
+            </>
+          ) : (
+            <>
+              <Link
+                to="/login"
+                className="rounded-lg border border-[#17243A]/20 px-4 py-2 text-[13.5px] font-semibold text-[#17243A] transition-colors hover:border-[#17243A] hover:bg-[#F6F7F9]"
+              >
+                Login
+              </Link>
+              <Link
+                to="/signup"
+                className="rounded-lg bg-[#F36F21] px-4 py-2 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#D95E16]"
+              >
+                Get Started
+              </Link>
+            </>
+          )}
         </div>
 
         {/* Mobile hamburger */}
@@ -150,20 +184,41 @@ export function Navbar() {
           </nav>
 
           <div className="mt-3 flex gap-2 border-t border-[#E3E8EF] pt-3">
-            <Link
-              to="/login"
-              onClick={() => setMobileOpen(false)}
-              className="flex-1 rounded-lg border border-[#17243A]/25 px-3 py-2 text-center text-sm font-semibold text-[#17243A]"
-            >
-              Login
-            </Link>
-            <Link
-              to="/signup"
-              onClick={() => setMobileOpen(false)}
-              className="flex-1 rounded-lg bg-[#F36F21] px-3 py-2 text-center text-sm font-semibold text-white"
-            >
-              Get Started
-            </Link>
+            {isAuthenticated ? (
+              <>
+                <Link
+                  to="/dashboard"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex-1 rounded-lg bg-[#17243A] px-3 py-2 text-center text-sm font-semibold text-white"
+                >
+                  Dashboard
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="flex-1 rounded-lg border border-[#17243A]/25 px-3 py-2 text-center text-sm font-semibold text-[#17243A]"
+                >
+                  Logout
+                </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex-1 rounded-lg border border-[#17243A]/25 px-3 py-2 text-center text-sm font-semibold text-[#17243A]"
+                >
+                  Login
+                </Link>
+                <Link
+                  to="/signup"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex-1 rounded-lg bg-[#F36F21] px-3 py-2 text-center text-sm font-semibold text-white"
+                >
+                  Get Started
+                </Link>
+              </>
+            )}
           </div>
         </div>
       )}

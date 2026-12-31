@@ -1,16 +1,20 @@
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   AlertCircle,
   Check,
-  CheckCircle2,
+  Clock,
   Eye,
   EyeOff,
   Info,
   Loader2,
+  ShieldCheck,
 } from 'lucide-react'
+import { ApiError, authApi, type RegisterResponse } from '../api/auth.ts'
 import { AuthLayout } from '../components/AuthLayout.tsx'
 import { useToast } from '../components/ToastContext.tsx'
+import { useAuth } from '../context/AuthContext.tsx'
+import { useCountdown } from '../hooks/useCountdown.ts'
 
 interface SignupForm {
   firstName: string
@@ -23,18 +27,28 @@ interface SignupForm {
   confirmPassword: string
 }
 
-type FormErrors = Partial<Record<keyof SignupForm, string>>
+type FieldErrors = Record<string, string>
+
+const NAME_REGEX = /^[A-Za-z\s'-]+$/
+const PASSWORD_REGEX =
+  /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#^()_+=-]).{8,72}$/
+const MOBILE_REGEX = /^\+?\d{10,15}$/
 
 const PASSWORD_CHECKS = [
-  { label: '8–64 characters', test: (v: string) => v.length >= 8 && v.length <= 64 },
-  { label: 'Uppercase letter', test: (v: string) => /[A-Z]/.test(v) },
-  { label: 'Lowercase letter', test: (v: string) => /[a-z]/.test(v) },
+  { label: '8–72 chars', test: (v: string) => v.length >= 8 && v.length <= 72 },
+  { label: 'Uppercase', test: (v: string) => /[A-Z]/.test(v) },
+  { label: 'Lowercase', test: (v: string) => /[a-z]/.test(v) },
   { label: 'Number', test: (v: string) => /\d/.test(v) },
-  { label: 'Special character', test: (v: string) => /[^A-Za-z0-9]/.test(v) },
+  { label: 'Special (@$!%*?&#…)', test: (v: string) => /[@$!%*?&#^()_+=-]/.test(v) },
 ]
 
 export function SignupPage() {
+  const navigate = useNavigate()
+  const { setSession } = useAuth()
   const { showToast } = useToast()
+  const countdown = useCountdown()
+
+  const [step, setStep] = useState<'form' | 'verify'>('form')
   const [form, setForm] = useState<SignupForm>({
     firstName: '',
     lastName: '',
@@ -45,20 +59,32 @@ export function SignupPage() {
     password: '',
     confirmPassword: '',
   })
-  const [errors, setErrors] = useState<FormErrors>({})
+  const [registration, setRegistration] = useState<RegisterResponse | null>(null)
+  const [mobileOtp, setMobileOtp] = useState('')
+  const [emailOtp, setEmailOtp] = useState('')
+
+  const [errors, setErrors] = useState<FieldErrors>({})
+  const [formError, setFormError] = useState<string | null>(null)
   const [showPassword, setShowPassword] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const [demoUserId, setDemoUserId] = useState<string | null>(null)
 
-  const updateField = <K extends keyof SignupForm>(key: K, value: SignupForm[K]) => {
+  const updateField = <K extends keyof SignupForm>(
+    key: K,
+    value: SignupForm[K],
+  ) => {
     setForm((prev) => ({ ...prev, [key]: value }))
     if (errors[key]) {
-      setErrors((prev) => ({ ...prev, [key]: undefined }))
+      setErrors((prev) => {
+        const next = { ...prev }
+        delete next[key]
+        return next
+      })
     }
+    if (formError) setFormError(null)
   }
 
-  const validate = () => {
-    const next: FormErrors = {}
+  const validateSignup = () => {
+    const next: FieldErrors = {}
     const first = form.firstName.trim()
     const last = form.lastName.trim()
     const email = form.email.trim()
@@ -66,30 +92,27 @@ export function SignupPage() {
     const mobile = form.mobileNumber.trim()
     const addr = form.address.trim()
 
-    if (first.length < 2 || first.length > 50) {
-      next.firstName = 'First name must be 2–50 characters.'
+    if (first.length < 2 || first.length > 100 || !NAME_REGEX.test(first)) {
+      next.firstName =
+        "Use 2–100 characters (letters, spaces, -, or ' only)."
     }
-    if (last.length < 1 || last.length > 50) {
-      next.lastName = 'Last name must be 1–50 characters.'
+    if (last.length < 1 || last.length > 100 || !NAME_REGEX.test(last)) {
+      next.lastName = "Use 1–100 characters (letters, spaces, -, or ' only)."
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      next.email = 'Enter a valid email address.'
+    if (!email || email.length > 100 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      next.email = 'Enter a valid email address (max 100 chars).'
     }
-    if (!/^[0-9]{8}$/.test(acct)) {
-      next.accountNumber = 'Account number must be exactly 8 digits.'
+    if (!/^\d{11}$/.test(acct)) {
+      next.accountNumber = 'Account number must be exactly 11 digits.'
     }
-    if (!/^[6-9][0-9]{9}$/.test(mobile)) {
-      next.mobileNumber = 'Enter a valid 10-digit mobile number starting with 6–9.'
+    if (!MOBILE_REGEX.test(mobile)) {
+      next.mobileNumber = 'Enter 10–15 digits (optional leading +).'
     }
-    if (addr.length < 10 || addr.length > 250) {
-      next.address = 'Address must be 10–250 characters.'
+    if (addr.length < 5 || addr.length > 255) {
+      next.address = 'Address must be 5–255 characters.'
     }
-    if (
-      !/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,64}$/.test(
-        form.password,
-      )
-    ) {
-      next.password = 'Password must meet all requirements listed below.'
+    if (!PASSWORD_REGEX.test(form.password)) {
+      next.password = 'Password must meet all rules listed below.'
     }
     if (form.confirmPassword !== form.password) {
       next.confirmPassword = 'Passwords do not match.'
@@ -99,81 +122,133 @@ export function SignupPage() {
     return Object.keys(next).length === 0
   }
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleRegister = async (e: FormEvent) => {
     e.preventDefault()
-    if (!validate()) return
+    setFormError(null)
+    if (!validateSignup()) return
 
     setSubmitting(true)
-    window.setTimeout(() => {
+    try {
+      const result = await authApi.register({
+        firstName: form.firstName.trim(),
+        lastName: form.lastName.trim(),
+        accountNumber: form.accountNumber.trim(),
+        mobileNumber: form.mobileNumber.trim(),
+        address: form.address.trim(),
+        email: form.email.trim(),
+        password: form.password,
+      })
+      setRegistration(result)
+      setMobileOtp('')
+      setEmailOtp('')
+      setErrors({})
+      countdown.start(result.otpExpiresInMs || 600_000)
+      setStep('verify')
+      showToast(`Account created! Your User ID is ${result.userId}.`, 'success')
+    } catch (err) {
+      if (err instanceof ApiError) {
+        if (err.body.validationErrors) {
+          setErrors(err.body.validationErrors)
+        }
+        setFormError(err.body.message)
+      } else {
+        setFormError('Unable to create account. Please try again.')
+      }
+    } finally {
       setSubmitting(false)
-      // Simulated frontend-only preview ID matching BZXXXXXX format
-      const previewDigits = String(Math.floor(100000 + Math.random() * 900000))
-      setDemoUserId(`BZ${previewDigits}`)
-      showToast('Demo preview created (not saved to backend).', 'success')
-    }, 750)
+    }
   }
 
-  const inputClass = (field: keyof SignupForm) =>
+  const handleVerify = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!registration) return
+    setFormError(null)
+
+    const next: FieldErrors = {}
+    if (!/^\d{6}$/.test(mobileOtp.trim())) {
+      next.mobileOtp = 'Enter the 6-digit mobile OTP.'
+    }
+    if (!/^\d{6}$/.test(emailOtp.trim())) {
+      next.emailOtp = 'Enter the 6-digit email OTP.'
+    }
+    setErrors(next)
+    if (Object.keys(next).length > 0) return
+
+    setSubmitting(true)
+    try {
+      const session = await authApi.verifyRegistration({
+        userId: registration.userId,
+        mobileOtp: mobileOtp.trim(),
+        emailOtp: emailOtp.trim(),
+      })
+      setSession(session)
+      showToast('Account verified! Welcome to Bank Zenith.', 'success')
+      navigate('/dashboard', { replace: true })
+    } catch (err) {
+      if (err instanceof ApiError) {
+        if (err.body.validationErrors) {
+          setErrors(err.body.validationErrors)
+        }
+        setFormError(err.body.message)
+      } else {
+        setFormError('OTP verification failed. Please retry both OTPs.')
+      }
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const inputClass = (field: string) =>
     `w-full rounded-lg border px-3.5 py-2.5 text-sm text-[#17243A] transition-colors outline-none placeholder:text-slate-400 focus:border-[#F36F21] focus:ring-2 focus:ring-[#F36F21]/15 ${
       errors[field] ? 'border-[#B42318]' : 'border-[#D5DCE6]'
     }`
 
   return (
     <AuthLayout
-      title={demoUserId ? 'Account Preview Ready' : 'Open an Account'}
+      title={step === 'form' ? 'Open an Account' : 'Verify Your Account'}
       subtitle={
-        demoUserId
-          ? 'Your frontend-only registration preview is complete.'
-          : 'Complete your profile details to prepare for your credit card application.'
+        step === 'form'
+          ? 'Register to receive your unique BZ User ID and verify via mobile & email OTP.'
+          : 'Enter both 6-digit OTPs sent to your registered mobile and email.'
       }
       panelHeading="Start your digital credit card journey."
-      panelDescription="Once connected to the Spring Boot backend, your account will receive a unique server-generated User ID in the BZXXXXXX format."
+      panelDescription="Your Bank Zenith account is protected with two-channel OTP verification and a server-generated User ID in the BZXXXXXX format."
     >
-      {demoUserId ? (
-        <div className="space-y-5">
-          <div className="rounded-2xl border border-[#0E7A4D]/25 bg-[#ECFDF5] p-6 text-center">
-            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#0E7A4D] text-white">
-              <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
-            </span>
-            <p className="mt-3 text-xs font-bold tracking-[0.08em] text-[#0E7A4D] uppercase">
-              Preview User ID (BZXXXXXX Format)
-            </p>
-            <p className="tabular-nums mt-1 text-3xl font-extrabold tracking-[0.06em] text-[#17243A]">
-              {demoUserId}
-            </p>
-          </div>
+      {/* 2-step indicator */}
+      <div className="mb-5 flex items-center gap-2 text-xs font-bold">
+        <span
+          className={`rounded-md px-2.5 py-1 ${
+            step === 'form'
+              ? 'bg-[#17243A] text-white'
+              : 'bg-[#ECFDF5] text-[#0E7A4D]'
+          }`}
+        >
+          1. Account Details
+        </span>
+        <span className="h-px w-6 bg-[#D5DCE6]" aria-hidden="true" />
+        <span
+          className={`rounded-md px-2.5 py-1 ${
+            step === 'verify'
+              ? 'bg-[#17243A] text-white'
+              : 'bg-[#F6F7F9] text-[#526074]'
+          }`}
+        >
+          2. Verify OTPs
+        </span>
+      </div>
 
-          <div className="flex items-start gap-2.5 rounded-xl border border-[#F36F21]/30 bg-[#FFF4EC] px-4 py-3 text-xs leading-relaxed text-[#202B3C]">
-            <Info
-              className="mt-0.5 h-4 w-4 shrink-0 text-[#F36F21]"
-              aria-hidden="true"
-            />
-            <span>
-              <strong>Frontend Demo Mode:</strong> No data was sent or saved to
-              the backend. In live integration,{' '}
-              <code className="font-mono font-semibold">POST /api/auth/signup</code>{' '}
-              will generate and store your real unique User ID.
-            </span>
-          </div>
-
-          <div className="flex flex-col gap-2.5 sm:flex-row">
-            <Link
-              to="/login"
-              className="inline-flex flex-1 items-center justify-center rounded-lg bg-[#F36F21] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#D95E16]"
-            >
-              Go to Login
-            </Link>
-            <button
-              type="button"
-              onClick={() => setDemoUserId(null)}
-              className="rounded-lg border border-[#E3E8EF] px-5 py-3 text-sm font-semibold text-[#17243A] hover:bg-[#F6F7F9]"
-            >
-              Edit Form
-            </button>
-          </div>
+      {formError && (
+        <div
+          className="mb-4 flex items-start gap-2.5 rounded-xl border border-[#B42318]/25 bg-[#FEF3F2] px-3.5 py-3 text-xs font-medium text-[#B42318]"
+          role="alert"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{formError}</span>
         </div>
-      ) : (
-        <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      )}
+
+      {step === 'form' ? (
+        <form onSubmit={handleRegister} noValidate className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label
@@ -185,7 +260,7 @@ export function SignupPage() {
               <input
                 id="signup-first-name"
                 type="text"
-                placeholder="John"
+                placeholder="Asha"
                 value={form.firstName}
                 onChange={(e) => updateField('firstName', e.target.value)}
                 className={inputClass('firstName')}
@@ -209,7 +284,7 @@ export function SignupPage() {
               <input
                 id="signup-last-name"
                 type="text"
-                placeholder="Doe"
+                placeholder="Rao"
                 value={form.lastName}
                 onChange={(e) => updateField('lastName', e.target.value)}
                 className={inputClass('lastName')}
@@ -236,7 +311,7 @@ export function SignupPage() {
                 id="signup-email"
                 type="email"
                 autoComplete="email"
-                placeholder="john@example.com"
+                placeholder="asha@example.com"
                 value={form.email}
                 onChange={(e) => updateField('email', e.target.value)}
                 className={inputClass('email')}
@@ -260,12 +335,15 @@ export function SignupPage() {
               <input
                 id="signup-mobile"
                 type="tel"
-                inputMode="numeric"
-                maxLength={10}
+                inputMode="tel"
+                maxLength={16}
                 placeholder="9876543210"
                 value={form.mobileNumber}
                 onChange={(e) =>
-                  updateField('mobileNumber', e.target.value.replace(/\D/g, ''))
+                  updateField(
+                    'mobileNumber',
+                    e.target.value.replace(/[^\d+]/g, ''),
+                  )
                 }
                 className={inputClass('mobileNumber')}
                 aria-invalid={Boolean(errors.mobileNumber)}
@@ -284,14 +362,14 @@ export function SignupPage() {
               htmlFor="signup-account"
               className="mb-1 block text-xs font-bold tracking-[0.04em] text-[#17243A] uppercase"
             >
-              Account Number (8 digits, demo)
+              Account Number (11 digits)
             </label>
             <input
               id="signup-account"
               type="text"
               inputMode="numeric"
-              maxLength={8}
-              placeholder="12345678"
+              maxLength={11}
+              placeholder="12345678901"
               value={form.accountNumber}
               onChange={(e) =>
                 updateField('accountNumber', e.target.value.replace(/\D/g, ''))
@@ -317,7 +395,7 @@ export function SignupPage() {
             <textarea
               id="signup-address"
               rows={2}
-              placeholder="Street, City, State (10–250 characters)"
+              placeholder="12 MG Road, Hyderabad"
               value={form.address}
               onChange={(e) => updateField('address', e.target.value)}
               className={inputClass('address')}
@@ -397,7 +475,6 @@ export function SignupPage() {
             </div>
           </div>
 
-          {/* Live password rule checklist */}
           <div className="flex flex-wrap gap-x-4 gap-y-1.5 rounded-xl bg-[#F6F7F9] px-3.5 py-2.5 text-[11px]">
             {PASSWORD_CHECKS.map((rule) => {
               const passed = rule.test(form.password)
@@ -426,7 +503,7 @@ export function SignupPage() {
             {submitting && (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
             )}
-            {submitting ? 'Validating…' : 'Create Account'}
+            {submitting ? 'Creating Account…' : 'Create Account & Send OTPs'}
           </button>
 
           <p className="pt-1 text-center text-sm text-[#526074]">
@@ -437,6 +514,119 @@ export function SignupPage() {
             >
               Login
             </Link>
+          </p>
+        </form>
+      ) : (
+        <form onSubmit={handleVerify} noValidate className="space-y-5">
+          {/* Generated User ID highlight card */}
+          {registration && (
+            <div className="rounded-xl border border-[#17243A]/15 bg-[#17243A] p-4 text-white">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-[10.5px] font-bold tracking-[0.08em] text-[#FFB380] uppercase">
+                    Your New Login User ID (Save This)
+                  </p>
+                  <p className="tabular-nums mt-0.5 text-2xl font-extrabold tracking-[0.08em]">
+                    {registration.userId}
+                  </p>
+                </div>
+                <div className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-bold">
+                  <Clock className="h-3.5 w-3.5 text-[#F36F21]" aria-hidden="true" />
+                  <span className="tabular-nums">
+                    {countdown.isExpired ? 'Expired' : countdown.formatted}
+                  </span>
+                </div>
+              </div>
+              <p className="mt-2 text-xs text-slate-300">
+                OTPs sent to <strong className="text-white">{registration.mobileNumber}</strong>{' '}
+                and <strong className="text-white">{registration.email}</strong>.
+              </p>
+            </div>
+          )}
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="verify-mobile-otp"
+                className="mb-1 block text-xs font-bold tracking-[0.04em] text-[#17243A] uppercase"
+              >
+                Mobile OTP (6 digits)
+              </label>
+              <input
+                id="verify-mobile-otp"
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                placeholder="123456"
+                value={mobileOtp}
+                onChange={(e) => {
+                  setMobileOtp(e.target.value.replace(/\D/g, ''))
+                  setErrors((prev) => ({ ...prev, mobileOtp: '' }))
+                }}
+                className={`${inputClass('mobileOtp')} tabular-nums tracking-[0.28em] font-bold`}
+              />
+              {errors.mobileOtp && (
+                <p className="mt-1 flex items-center gap-1 text-xs text-[#B42318]">
+                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                  {errors.mobileOtp}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label
+                htmlFor="verify-email-otp"
+                className="mb-1 block text-xs font-bold tracking-[0.04em] text-[#17243A] uppercase"
+              >
+                Email OTP (6 digits)
+              </label>
+              <input
+                id="verify-email-otp"
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                placeholder="654321"
+                value={emailOtp}
+                onChange={(e) => {
+                  setEmailOtp(e.target.value.replace(/\D/g, ''))
+                  setErrors((prev) => ({ ...prev, emailOtp: '' }))
+                }}
+                className={`${inputClass('emailOtp')} tabular-nums tracking-[0.28em] font-bold`}
+              />
+              {errors.emailOtp && (
+                <p className="mt-1 flex items-center gap-1 text-xs text-[#B42318]">
+                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                  {errors.emailOtp}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-start gap-2 rounded-xl border border-[#F36F21]/25 bg-[#FFF4EC] px-3.5 py-2.5 text-xs text-[#202B3C]">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#F36F21]" aria-hidden="true" />
+            <span>
+              In local development, check the Spring Boot backend console for{' '}
+              <code className="font-mono font-semibold">[DEV SMS OTP]</code> and{' '}
+              <code className="font-mono font-semibold">[DEV EMAIL]</code>.
+            </span>
+          </div>
+
+          <button
+            type="submit"
+            disabled={submitting || countdown.isExpired}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#F36F21] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#D95E16] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {submitting ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+            )}
+            {submitting ? 'Verifying…' : 'Verify & Activate Account'}
+          </button>
+
+          <p className="text-center text-xs text-[#526074]">
+            If an OTP is incorrect, double-check and re-enter both fields before
+            retrying.
           </p>
         </form>
       )}

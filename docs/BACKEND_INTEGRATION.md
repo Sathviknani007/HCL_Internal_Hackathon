@@ -2,7 +2,7 @@
 
 This document defines the API contract, validation rules, error formats, redirect behavior, and Axios service conventions for integrating the **Bank Zenith** React frontend with the **Spring Boot** backend.
 
-> **Status:** Planning & contract document only. Backend APIs described here are **not** yet implemented by the frontend. Do not treat placeholder routes as authenticated.
+> **Status:** Updated — the frontend now connects live to the implemented **`/api/v1/auth/*`** Spring Boot Auth REST API via [Frontend/src/api/auth.ts](file:///c:/Users/prana/hcl_internal/HCL_Internal_Hackathon/Frontend/src/api/auth.ts) (`VITE_API_URL=http://localhost:8080` in `Frontend/.env`). Credit card application, score, card generation, and PIN endpoints remain planned. The contract below is preserved for team reference.
 
 ---
 
