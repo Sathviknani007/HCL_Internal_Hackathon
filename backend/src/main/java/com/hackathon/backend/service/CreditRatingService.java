@@ -2,6 +2,7 @@ package com.hackathon.backend.service;
 
 import com.hackathon.backend.dto.creditrating.CreditAssessmentResult;
 import com.hackathon.backend.dto.creditrating.CreditScoreResponse;
+import com.hackathon.backend.dto.notification.UserNotification;
 import com.hackathon.backend.entity.ApplicationStatus;
 import com.hackathon.backend.entity.ApplicationStatusHistory;
 import com.hackathon.backend.entity.AuditEventType;
@@ -21,6 +22,7 @@ import com.hackathon.backend.repository.CreditScoreRepository;
 import com.hackathon.backend.security.UserPrincipal;
 import com.hackathon.backend.validation.CreditScoreCalculator;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,6 +44,7 @@ public class CreditRatingService {
     private final CreditScoreCalculator creditScoreCalculator;
     private final CreditScoreMapper creditScoreMapper;
     private final AuditLogService auditLogService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
     public CreditScoreResponse getMyCreditScore(UserPrincipal principal) {
@@ -153,6 +156,18 @@ public class CreditRatingService {
                 correlationId,
                 "applicationRef=" + application.getApplicationReference() + ", score=" + calc.score()
         );
+        eventPublisher.publishEvent(new NotificationEvent(
+                customer.getEmail(),
+                new UserNotification(
+                        "CREDIT_RATING_COMPLETED",
+                        "Credit Rating Completed",
+                        "Your credit rating has been evaluated: " + calc.score() + ".",
+                        application.getId(),
+                        null,
+                        ApplicationStatus.CREDIT_SCORE_CALCULATED.name(),
+                        now
+                )
+        ));
 
         return new CreditAssessmentResult(
                 customer.getId(),

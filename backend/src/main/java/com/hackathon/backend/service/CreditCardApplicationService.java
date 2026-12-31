@@ -5,6 +5,7 @@ import com.hackathon.backend.dto.application.ApplicationStatusResponse;
 import com.hackathon.backend.dto.application.ApplicationSummaryResponse;
 import com.hackathon.backend.dto.application.SubmitApplicationRequest;
 import com.hackathon.backend.dto.creditrating.CreditAssessmentResult;
+import com.hackathon.backend.dto.notification.UserNotification;
 import com.hackathon.backend.entity.ApplicationStatus;
 import com.hackathon.backend.entity.ApplicationStatusHistory;
 import com.hackathon.backend.entity.AuditEventType;
@@ -20,6 +21,7 @@ import com.hackathon.backend.repository.CreditCardApplicationRepository;
 import com.hackathon.backend.security.UserPrincipal;
 import com.hackathon.backend.util.ApplicationReferenceGenerator;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -46,6 +48,7 @@ public class CreditCardApplicationService {
     private final ApplicationReferenceGenerator referenceGenerator;
     private final ApplicationMapper applicationMapper;
     private final AuditLogService auditLogService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public ApplicationResponse submitApplication(UserPrincipal principal, SubmitApplicationRequest request) {
@@ -109,6 +112,18 @@ public class CreditCardApplicationService {
                 correlationId,
                 "applicationRef=" + saved.getApplicationReference()
         );
+        eventPublisher.publishEvent(new NotificationEvent(
+                principal.getEmail(),
+                new UserNotification(
+                        "APPLICATION_SUBMITTED",
+                        "Application Submitted",
+                        "Your application " + saved.getApplicationReference() + " has been submitted.",
+                        saved.getId(),
+                        null,
+                        ApplicationStatus.SUBMITTED.name(),
+                        now
+                )
+        ));
 
         transitionStatus(saved, ApplicationStatus.UNDER_REVIEW, "Moved to credit assessment", userId, Instant.now());
         applicationRepository.save(saved);
