@@ -1,0 +1,9 @@
+package com.hackathon.backend.entity;
+
+public enum CreditScoreReason {
+    EXISTING_VALID_SCORE_REUSED,
+    TWO_OR_MORE_EXISTING_CARDS,
+    ANNUAL_SALARY_ABOVE_200000,
+    ANNUAL_SALARY_BETWEEN_50000_AND_200000,
+    ANNUAL_SALARY_BELOW_50000
+}

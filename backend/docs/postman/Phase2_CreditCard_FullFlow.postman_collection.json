@@ -1,0 +1,27 @@
+{
+  "info": {
+    "name": "Credit Card Backend - Phase 2 Full Flow",
+    "description": "End-to-end flow: Register -> Login -> Customer -> Application (Score + Approval + Card Issuance) -> Card Products -> Cards -> PIN Verify -> PIN Setup & Activation.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "accessToken", "value": "" },
+    { "key": "applicationId", "value": "" },
+    { "key": "cardId", "value": "" },
+    { "key": "simulatedCardNumber", "value": "" },
+    { "key": "temporaryPin", "value": "" }
+  ],
+  "item": [
+    { "name": "1. Register", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/api/v1/auth/register", "body": { "mode": "raw", "raw": "{\n  \"username\": \"demo_p2\",\n  \"email\": \"demo.p2@example.com\",\n  \"password\": \"ChangeMe_Strong123!\"\n}" } } },
+    { "name": "2. Login", "event": [{ "listen": "test", "script": { "exec": ["const b = pm.response.json(); if (b.data?.accessToken) pm.collectionVariables.set('accessToken', b.data.accessToken);"] } }], "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "url": "{{baseUrl}}/api/v1/auth/login", "body": { "mode": "raw", "raw": "{\n  \"email\": \"demo.p2@example.com\",\n  \"password\": \"ChangeMe_Strong123!\"\n}" } } },
+    { "name": "3. Create Customer (Score 500)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/customers", "body": { "mode": "raw", "raw": "{\n  \"firstName\": \"Jane\",\n  \"lastName\": \"Doe\",\n  \"email\": \"demo.p2@example.com\",\n  \"phoneNumber\": \"+1-555-0101\",\n  \"employmentDetails\": {\n    \"employmentStatus\": \"EMPLOYED\",\n    \"annualSalary\": 250000,\n    \"salaryCurrency\": \"USD\"\n  },\n  \"existingCreditCardCount\": 0,\n  \"identityDocument\": {\n    \"documentType\": \"PASSPORT\",\n    \"documentNumber\": \"X12345678\"\n  }\n}" } } },
+    { "name": "4. Submit Application (Auto Score + Approval + Card)", "event": [{ "listen": "test", "script": { "exec": ["const d = pm.response.json().data;", "if (d?.id) pm.collectionVariables.set('applicationId', d.id);", "if (d?.issuedCard?.id) pm.collectionVariables.set('cardId', d.issuedCard.id);", "if (d?.issuedCard?.simulatedCardNumber) pm.collectionVariables.set('simulatedCardNumber', d.issuedCard.simulatedCardNumber);", "if (d?.issuedCard?.temporaryPin) pm.collectionVariables.set('temporaryPin', d.issuedCard.temporaryPin);"] } }], "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/applications", "body": { "mode": "raw", "raw": "{ \"idempotencyKey\": \"demo-p2-001\" }" } } },
+    { "name": "5. Get Application Decision", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/applications/{{applicationId}}/decision" } },
+    { "name": "6. List Card Products", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/card-products" } },
+    { "name": "7. List My Cards (Masked)", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/cards" } },
+    { "name": "8. Get Card Details (Masked)", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/cards/{{cardId}}" } },
+    { "name": "9. Verify First-Time PIN Credentials", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/pin/verify", "body": { "mode": "raw", "raw": "{\n  \"cardNumber\": \"{{simulatedCardNumber}}\",\n  \"temporaryPin\": \"{{temporaryPin}}\",\n  \"identityDocumentType\": \"PASSPORT\",\n  \"identityDocumentNumber\": \"X12345678\"\n}" } } },
+    { "name": "10. Setup Permanent PIN & Activate Card", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{accessToken}}" }], "url": "{{baseUrl}}/api/v1/pin/setup", "body": { "mode": "raw", "raw": "{\n  \"cardNumber\": \"{{simulatedCardNumber}}\",\n  \"temporaryPin\": \"{{temporaryPin}}\",\n  \"identityDocumentType\": \"PASSPORT\",\n  \"identityDocumentNumber\": \"X12345678\",\n  \"newPin\": \"4826\",\n  \"confirmPin\": \"4826\"\n}" } } }
+  ]
+}
