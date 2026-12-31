@@ -11,78 +11,79 @@ export function HeroSection() {
     >
       {/* Roaming ambient radial glow (existing orange only) */}
       <div
-        className="animate-glow-pulse pointer-events-none absolute top-[12%] left-[18%] h-[440px] w-[620px] rounded-full blur-[120px]"
+        className="animate-glow-pulse pointer-events-none absolute top-[6%] left-[22%] h-[480px] w-[680px] rounded-full blur-[110px]"
         style={{
           background:
-            'radial-gradient(circle, rgba(232,99,26,0.34) 0%, rgba(15,27,45,0) 72%)',
+            'radial-gradient(circle, rgba(232,99,26,0.44) 0%, rgba(15,27,45,0) 68%)',
         }}
         aria-hidden="true"
       />
       <div
-        className="animate-glow-roam pointer-events-none absolute right-[-6%] bottom-[8%] h-[360px] w-[480px] rounded-full blur-[110px]"
+        className="animate-glow-roam pointer-events-none absolute right-[-6%] bottom-[6%] h-[360px] w-[480px] rounded-full blur-[110px]"
         style={{
           background:
-            'radial-gradient(circle, rgba(247,247,245,0.12) 0%, rgba(15,27,45,0) 70%)',
+            'radial-gradient(circle, rgba(247,247,245,0.14) 0%, rgba(15,27,45,0) 70%)',
         }}
         aria-hidden="true"
       />
 
-      {/* Minimalist floating crosshair registration markers */}
+      {/* Minimalist floating crosshair registration markers (clear of text) */}
       <span
-        className="animate-micro-bob pointer-events-none absolute top-14 left-8 hidden text-sm font-light text-white/35 md:block"
+        className="animate-micro-bob pointer-events-none absolute bottom-32 left-10 hidden text-sm font-light text-white/35 lg:block"
         aria-hidden="true"
       >
         +
       </span>
       <span
-        className="animate-micro-bob pointer-events-none absolute top-28 right-14 hidden text-sm font-light text-[#E8631A]/70 md:block"
+        className="animate-micro-bob pointer-events-none absolute top-24 right-12 hidden text-sm font-light text-[#E8631A]/75 md:block"
         style={{ animationDelay: '1.2s' }}
         aria-hidden="true"
       >
         +
       </span>
 
-      <div className="relative mx-auto flex min-h-[calc(100svh-66px)] max-w-7xl flex-col justify-between px-4 pt-8 pb-8 sm:px-6 sm:pt-12 lg:px-8">
-        {/* Top micro-meta row (inspired by reference top-right caption) */}
+      <div className="relative mx-auto flex min-h-[calc(100svh-66px)] max-w-7xl flex-col justify-between px-4 pt-5 pb-6 sm:px-6 sm:pt-7 lg:px-8">
+        {/* Top micro-meta row */}
         <div className="animate-fade-up flex flex-wrap items-start justify-between gap-4">
           <p className="text-[11px] font-semibold tracking-[0.2em] text-white/55 uppercase">
             00 — Digital Credit Platform
           </p>
-          <p className="max-w-xs text-[11.5px] leading-relaxed font-medium tracking-[0.06em] text-white/65 uppercase sm:text-right">
-            Apply online · Evaluate credit score · Generate card &amp; default
-            PIN · Activate digitally
+          <p className="max-w-xs text-[11px] leading-relaxed font-medium tracking-[0.06em] text-white/65 uppercase sm:text-right">
+            Apply online · Evaluate score · Issue card &amp; PIN · Activate
+            digitally
           </p>
         </div>
 
-        {/* Centerpiece: Giant opposing-convergence display type interleaved with levitating Bank Zenith card */}
-        <div className="relative my-8 flex flex-col items-center justify-center sm:my-10">
-          {/* Top word behind card (slides from right) */}
-          <h1 className="animate-converge-right relative z-10 w-full text-center text-[clamp(3.1rem,11.2vw,8.6rem)] leading-[0.86] font-extrabold tracking-[-0.052em] text-white uppercase select-none">
+        {/* Centerpiece: Giant opposing-convergence display type clearly framed around levitating Bank Zenith card */}
+        <div className="relative my-3 flex flex-col items-center justify-center sm:my-4">
+          {/* Top word cleanly readable above/behind card */}
+          <h1 className="animate-converge-right relative z-10 w-full text-center text-[clamp(2.8rem,9.2vw,7rem)] leading-[0.86] font-extrabold tracking-[-0.052em] text-white uppercase select-none">
             CREDIT
           </h1>
 
-          {/* Floating interactive Bank Zenith credit card layered between display words */}
-          <div className="animate-levitate relative z-20 -my-5 w-[275px] sm:-my-9 sm:w-[370px] lg:-my-12 lg:w-[420px]">
+          {/* Floating interactive Bank Zenith credit card with subtle overlap */}
+          <div className="animate-levitate relative z-20 -my-1 w-[260px] sm:-my-2 sm:w-[320px] lg:-my-3 lg:w-[340px]">
             <CreditCardVisual
               variant="hero"
               maskedNumber="4532  ••••  ••••  4829"
               cardholderLabel="BANK ZENITH MEMBER"
               tierLabel="ZENITH"
+              compact
               interactive
             />
           </div>
 
-          {/* Bottom word in front of card edge (slides from left) */}
+          {/* Bottom word cleanly readable below/in front of card */}
           <p
-            className="animate-converge-left relative z-30 w-full text-center text-[clamp(3.1rem,11.2vw,8.6rem)] leading-[0.86] font-extrabold tracking-[-0.052em] text-white/95 uppercase select-none"
+            className="animate-converge-left relative z-30 w-full text-center text-[clamp(2.8rem,9.2vw,7rem)] leading-[0.86] font-extrabold tracking-[-0.052em] text-white/95 uppercase select-none"
             aria-hidden="true"
           >
             RE<span className="text-[#E8631A]">IMAGINED</span>
           </p>
         </div>
 
-        {/* Bottom row: Clear CTAs + hairline 3-tier ledger (instant first-view clarity) */}
-        <div className="animate-fade-up-delay-2 border-t border-white/15 pt-6">
+        {/* Bottom row: Clear CTAs + hairline 3-tier ledger (fits above the fold at 1280×609) */}
+        <div className="animate-fade-up-delay-2 border-t border-white/15 pt-4">
           <div className="grid items-end gap-8 lg:grid-cols-12">
             <div className="lg:col-span-5">
               <div className="flex flex-wrap items-center gap-5">
