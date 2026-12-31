@@ -78,6 +78,12 @@
             <artifactId>spring-boot-starter-websocket</artifactId>
         </dependency>
 
+        <!-- Email (SMTP notifications) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+
         <!-- Actuator (Health checks & monitoring) -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

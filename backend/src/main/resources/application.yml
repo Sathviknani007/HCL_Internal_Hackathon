@@ -85,6 +85,9 @@ app:
   websocket:
     endpoint: ${WS_ENDPOINT:/ws}
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+  mail:
+    enabled: ${MAIL_ENABLED:false}
+    from: ${MAIL_FROM:no-reply@hackathon.local}
 
 management:
   endpoints:

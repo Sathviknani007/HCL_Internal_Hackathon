@@ -45,6 +45,7 @@ public class CardService {
     private final PasswordEncoder passwordEncoder;
     private final AuditLogService auditLogService;
     private final ApplicationEventPublisher eventPublisher;
+    private final EmailService emailService;
 
     @Transactional(readOnly = true)
     public List<CardProductResponse> getActiveCardProducts() {
@@ -163,6 +164,14 @@ public class CardService {
                         now
                 )
         ));
+        emailService.sendCardIssuedEmail(
+                email,
+                customer.getFirstName(),
+                savedCard.getCardType().name(),
+                maskedCardNumber,
+                savedCard.getCreditLimit().toPlainString(),
+                savedCard.getCurrency()
+        );
 
         return new IssuedCardResponse(
                 savedCard.getId(),

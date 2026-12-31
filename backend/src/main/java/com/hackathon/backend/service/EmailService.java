@@ -3,6 +3,7 @@ package com.hackathon.backend.service;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
@@ -56,6 +57,31 @@ public class EmailService {
         sendEmail(toEmail, subject, body);
     }
 
+    public void sendCardIssuedEmail(
+            String toEmail,
+            String firstName,
+            String cardType,
+            String maskedCardNumber,
+            String creditLimit,
+            String currency
+    ) {
+        if (toEmail == null || toEmail.isBlank()) {
+            log.warn("Skipping card-issued email because recipient email is blank");
+            return;
+        }
+        String recipientName = (firstName != null && !firstName.isBlank()) ? firstName : "Valued Customer";
+        String subject = "BankZenith - Your " + cardType + " Credit Card Has Been Issued";
+        String body = String.format(
+                "Hello %s,%n%nCongratulations! Your %s credit card has been issued.%n%nCard Details:%n- Card Number: %s%n- Credit Limit: %s %s%n%nPlease complete your first-time PIN setup to activate your card.%n%nThank you,%nBankZenith Team",
+                recipientName,
+                cardType,
+                maskedCardNumber,
+                creditLimit,
+                currency
+        );
+        sendEmail(toEmail, subject, body);
+    }
+
     private void sendEmail(String toEmail, String subject, String body) {
         JavaMailSender mailSender = mailSenderProvider.getIfAvailable();
         if (mailSender == null || mailHost == null || mailHost.isBlank()) {
@@ -68,7 +94,11 @@ public class EmailService {
         message.setTo(toEmail);
         message.setSubject(subject);
         message.setText(body);
-        mailSender.send(message);
-        log.info("Sent email '{}' to {}", subject, toEmail);
+        try {
+            mailSender.send(message);
+            log.info("Sent email '{}' to {}", subject, toEmail);
+        } catch (MailException ex) {
+            log.error("Failed to send email '{}' to {}: {}", subject, toEmail, ex.getMessage());
+        }
     }
 }
