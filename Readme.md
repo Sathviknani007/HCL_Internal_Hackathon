@@ -1,588 +1,577 @@
-# TASK: Create a Complete, Professional, Team-Wide README.md for the Entire Hackathon Project
+# Credit Card Application — HCL Internal Hackathon
 
-You are working inside an existing collaborative hackathon project repository:
+A Java Full Stack Credit Card Application built with **Spring Boot (Java 21)**, **PostgreSQL**, **Flyway**, and **React + TypeScript (Vite)** as a **modular monolith**.
 
-**Repository:** `HCL_Internal_Hackathon`
+This README is the **single source of truth** for the repository (`HCL_Internal_Hackathon`). Every developer—Authentication Backend, Business Backend, and Frontend—follows the architecture, naming conventions, database schema, and API contracts documented here.
 
-Your task is to thoroughly inspect the entire repository and create a complete, accurate, professional root-level `README.md` that documents the entire project, including frontend, backend, database, APIs, authentication, infrastructure, development workflow, collaboration standards and deployment.
+---
 
-This README will be the **single source of truth for every team member**. Developers working on frontend, backend, database and integration must all follow the same documented architecture, terminology, naming conventions and development standards.
+## Table of Contents
 
-## 1. FIRST: Inspect the Entire Existing Repository
+1. [Project Overview](#1-project-overview)
+2. [Current Implementation Status](#2-current-implementation-status)
+3. [Technology Stack](#3-technology-stack)
+4. [Team Responsibility Matrix](#4-team-responsibility-matrix)
+5. [System Architecture](#5-system-architecture)
+6. [Repository & Backend Folder Architecture](#6-repository--backend-folder-architecture)
+7. [Authentication / Business Integration Contract](#7-authentication--business-integration-contract)
+8. [Business Module Implementation Plan](#8-business-module-implementation-plan)
+9. [Database Design & ER Diagram](#9-database-design--er-diagram)
+10. [API Endpoint Documentation](#10-api-endpoint-documentation)
+11. [Naming Conventions](#11-naming-conventions)
+12. [Environment Variables & Configuration](#12-environment-variables--configuration)
+13. [Local Development & Testing Instructions](#13-local-development--testing-instructions)
+14. [Docker & Infrastructure](#14-docker--infrastructure)
+15. [Git Workflow & Collaboration Rules](#15-git-workflow--collaboration-rules)
+16. [Unresolved Decisions Requiring Team Confirmation](#16-unresolved-decisions-requiring-team-confirmation)
 
-Before writing anything, inspect:
+---
 
-- Complete folder and file structure.
-- Frontend source code, components, pages, routes, hooks, services and configuration.
-- Frontend package.json and all dependencies.
-- Backend pom.xml and all Maven dependencies.
-- All Java packages, classes, controllers, services, repositories, entities, DTOs and configurations.
-- Application YAML configuration files and profiles.
-- Database migrations and SQL scripts.
-- Dockerfile and docker-compose.yml.
-- Environment variable examples.
-- Existing project documentation.
-- Existing tests and test configuration.
-- Git-related configuration and ignore files.
+## 1. Project Overview
 
-Do not assume that a feature is implemented simply because a dependency or configuration file exists.
+The Credit Card Application streamlines the end-to-end lifecycle of issuing a credit card:
 
-Identify the actual implementation status of every major feature.
+1. **New Credit Card Application** — Capture customer profile, employment details, and identity document information; validate fields; persist application; track status.
+2. **Customer Credit Rating** — Retrieve an existing credit score if available, or calculate and persist a score using the team's agreed rating rules.
+3. **Approval / Additional Document Request** — Evaluate credit score to determine card tier/limit (`Platinum $40,000`, `Gold $20,000`, `Visa $10,000`) or request additional documents (`Score 50`).
+4. **Credit Card Generation** — Generate a unique card number and secure initial (first-time) PIN for approved applications, preventing duplicate card issuance.
+5. **First-Time PIN Setup & Change** — Validate card number, initial PIN, identity document ID, and new PIN confirmation; securely store the new hashed PIN; prevent reuse of the initial PIN.
+6. **Audit Logging** — Record application submission, score evaluation, approval decision, card generation, and PIN changes without ever logging passwords, PINs, tokens, or full card numbers.
 
-Classify features as:
+---
 
-1. Implemented and verified.
-2. Implemented but not verified.
-3. Configured but not fully implemented.
-4. Planned / yet to be implemented.
+## 2. Current Implementation Status
 
-Never document planned features as completed features.
+Statuses are verified directly against the repository source code (`ad54b6b` + `f8f71c1`).
 
-## 2. Project Technology Stack
+| Area / Module | Owner | Status | Notes |
+|---|---|---|---|
+| Spring Boot 3.4.3 / Java 21 foundation (`pom.xml`, profiles, Docker, Swagger) | Shared | **Implemented & verified** | `mvn test` passes (40 main classes, 1 test class). |
+| Auth Entities (`User`, `RefreshToken`, `Role`) & `V1__init_auth_schema.sql` | Member 1 (Auth) | **Implemented & verified** | Compiled & migrated via Flyway on startup (DB runtime not yet verified without `.env`). |
+| Auth APIs (`/api/v1/auth/*`), JWT access tokens, rotating refresh tokens | Member 1 (Auth) | **Implemented (not runtime-verified)** | Requires PostgreSQL, Redis, and `.env` to run end-to-end. |
+| Health API (`/api/v1/health` & `/actuator/health`) | Shared | **Implemented (not runtime-verified)** | Returns `{ "status": "UP" }`. |
+| Redis Caching & Lua Rate Limiting | Shared | **Configured (optional)** | Fail-open fallback in `RateLimiterService`. |
+| WebSocket (STOMP over SockJS at `/ws`) | Shared | **Configured (optional)** | No business message handlers implemented yet. |
+| **Customer Module** (`customers`) | Member 2 (Business) | **Planned** | Not yet implemented. |
+| **Application Module** (`credit_card_applications`) | Member 2 (Business) | **Planned** | Not yet implemented. |
+| **Credit Rating Module** (`credit_scores`) | Member 2 (Business) | **Planned** | Scoring overlap rules awaiting team confirmation. |
+| **Card Approval & Generation Module** (`credit_cards`) | Member 2 (Business) | **Planned** | Not yet implemented. |
+| **PIN Module** (`pin_credentials`) | Member 2 (Business) | **Planned** | Not yet implemented. |
+| **Audit Module** (`audit_logs`) | Member 2 (Business) | **Planned** | Not yet implemented. |
+| **Frontend UI** (`Frontend/`) | Members 3+ (Frontend) | **Starter template only** | Currently default Vite + vanilla TypeScript template (`vite ^8.4.5`). React, Tailwind CSS, Router, TanStack Query, and Zustand are **not yet installed**. |
 
-Use the following as the expected project technology stack, but verify actual versions and implementation from the repository.
+---
 
-### Frontend
+## 3. Technology Stack
 
-- React.js
-- TypeScript
-- Vite
-- Tailwind CSS
-- shadcn/ui
-- React Router
-- TanStack Query
-- Zustand
-- HTML5
-- CSS3
-- JavaScript / TypeScript
+### Backend (Verified from `backend/pom.xml`)
+- **Java 21** & **Spring Boot 3.4.3**
+- **Spring Security** (stateless JWT + BCrypt strength 12)
+- **JJWT `0.12.6`** (access tokens) + SHA-256 hashed opaque refresh tokens
+- **Spring Data JPA + Hibernate** (`open-in-view: false`, `ddl-auto: validate`)
+- **PostgreSQL 16** & **Flyway** (`flyway-core`, `flyway-database-postgresql`)
+- **SpringDoc OpenAPI `2.8.5`** (Swagger UI)
+- **Maven**
+- **Docker & Docker Compose**
+- **Optional (already configured, keep optional unless required):** Redis 7 (caching & rate limiting), WebSocket (STOMP/SockJS)
 
-### Backend
+### Frontend (Verified from `Frontend/package.json`)
+- **Current state:** Vite `^8.4.5`, TypeScript `~7.1.2` (vanilla TS starter template)
+- **Target team stack (planned):** React, TypeScript, Vite, Tailwind CSS, React Router, TanStack Query, Zustand (to be installed by Frontend team)
 
-- Java 21
-- Spring Boot
-- Spring Security
-- JWT Authentication
-- Access Tokens and Refresh Tokens
-- Spring Data JPA
-- Hibernate
-- RESTful APIs
-- Redis
-- WebSocket
-- Swagger / OpenAPI
+---
 
-### Database
+## 4. Team Responsibility Matrix
 
-- PostgreSQL
-- Flyway Database Migration
-- Hibernate ORM
+| Developer | Ownership | May Create / Modify | Must NOT Modify Without Coordination |
+|---|---|---|---|
+| **Member 1 — Auth Backend** | Registration, login, password hashing, JWT access/refresh tokens, Spring Security, filters, authorization | `controller/AuthController`, `service/AuthService`, `service/RefreshTokenService`, `security/*`, `entity/{User,RefreshToken,Role}`, `repository/{User,RefreshToken}Repository`, `dto/{Login,Register,RefreshToken}Request`, `dto/{Auth,User}Response`, `V1__init_auth_schema.sql` | Business packages/tables (`customers`, `credit_card_applications`, `credit_scores`, `credit_cards`, `pin_credentials`, `audit_logs`) |
+| **Member 2 — Business Backend** | Customer management, credit card applications, credit rating, approval/doc-request decisions, card generation, first-time PIN setup & change, audit logging | New business classes/packages & `V2__*.sql`+ migrations for domain tables | Auth classes, `SecurityConfig.java`, `V1__init_auth_schema.sql`, `Frontend/` |
+| **Members 3+ — Frontend** | React UI, auth pages, application form, status tracking, credit score view, card details view, PIN setup UI, API client integration | Everything inside `Frontend/` | `backend/` files and Flyway migrations |
+| **Shared (PR review required)** | `pom.xml`, `application*.yml`, `docker-compose.yml`, `GlobalExceptionHandler.java`, `OpenApiConfig.java`, `CorsConfig.java`, `AppConstants.java`, root `Readme.md` | Via PR reviewed by affected owners | Direct unreviewed edits |
 
-### DevOps and Development Tools
+---
 
-- Docker
-- Docker Compose
-- Git
-- GitHub
-- GitHub Actions (only if actually configured)
-- Maven
-- Postman (if used)
-- Swagger UI
+## 5. System Architecture
 
-If any actual implementation differs from this expected stack, document the actual implementation and clearly mention the difference.
+The backend is structured as a **modular monolith** inside `backend/`. Authentication and business modules share the same Spring Boot application, PostgreSQL database, and Spring Security filter chain.
 
-Do not silently introduce alternative frameworks or technologies.
+```mermaid
+flowchart LR
+    FE["Frontend (React + TypeScript + Vite)\nhttp://localhost:5173"]
+    SEC["Spring Security Filter Chain\nRateLimitingFilter -> JwtAuthenticationFilter"]
+    AUTH["Auth Module (Member 1)\n/api/v1/auth/**"]
+    BIZ["Business Modules (Member 2)\n/api/v1/customers, /applications,\n/credit-scores, /cards, /pin, /audit"]
+    DB[("PostgreSQL 16\nFlyway V1 (Auth) + V2 (Business)")]
+    REDIS[("Redis 7 (Optional)\nCache & Rate Limiting")]
 
-## 3. Project Overview
+    FE -->|"HTTPS / REST + Bearer JWT"| SEC
+    SEC --> AUTH
+    SEC --> BIZ
+    AUTH --> DB
+    BIZ --> DB
+    SEC -.->|"Optional"| REDIS
+```
 
-Write a professional project introduction explaining:
+### Authentication & Protected Business Request Flow
 
-- What the application does.
-- The problem it solves.
-- Its objectives.
-- Its target users.
-- Main application workflows.
-- Major features.
-- How frontend, backend and database communicate.
+```mermaid
+sequenceDiagram
+    participant U as Frontend (User)
+    participant A as AuthController
+    participant S as JwtAuthenticationFilter
+    participant B as Business Controller
+    participant DB as PostgreSQL
 
-Derive the description from the actual project implementation and existing source code.
+    U->>A: POST /api/v1/auth/login (email, password)
+    A->>DB: Verify user & BCrypt password
+    A-->>U: accessToken (JWT) + refreshToken (opaque)
 
-Do not invent the project purpose or business features.
+    U->>S: GET /api/v1/applications (Authorization: Bearer <accessToken>)
+    S->>S: Validate JWT signature, issuer, expiry & type="access"
+    S->>B: Populate SecurityContext with UserPrincipal (id, email, role)
+    B->>DB: Resolve Customer via customers.user_id = principal.id
+    B-->>U: ApiResponse<T>
+```
 
-## 4. Complete Project Architecture
+---
 
-Document the complete architecture.
+## 6. Repository & Backend Folder Architecture
 
-Include:
+### Current Repository Layout
 
-- Frontend architecture.
-- Backend architecture.
-- Database architecture.
-- Authentication architecture.
-- API communication.
-- External services and integrations.
-- Docker and deployment architecture.
-
-Create a clear Mermaid architecture diagram showing the actual components and their communication.
-
-Also include a Mermaid authentication flow diagram if authentication is implemented.
-
-Use consistent component names throughout the README.
-
-## 5. Complete Folder Structure
-
-Document the actual project folder structure.
-
-Include important directories and files from both frontend and backend.
-
-Example starting structure:
-
+```text
 HCL_Internal_Hackathon/
-│
-├── Frontend/
-│   ├── src/
-│   ├── public/
-│   ├── package.json
-│   └── ...
-│
-├── backend/
-│   ├── src/
-│   │   ├── main/
-│   │   └── test/
-│   ├── pom.xml
+├── Frontend/                     # Existing frontend (currently Vite + TS starter)
+├── backend/                      # Spring Boot 3.4.3 / Java 21 backend
+│   ├── .env.example
+│   ├── .gitignore
+│   ├── .dockerignore
 │   ├── Dockerfile
 │   ├── docker-compose.yml
-│   └── ...
-│
-├── Readme.md
-└── ...
+│   ├── pom.xml
+│   ├── README.md                 # Backend-specific quick start
+│   └── src/
+│       ├── main/
+│       │   ├── java/com/hackathon/backend/
+│       │   │   ├── BackendApplication.java
+│       │   │   ├── config/       # CorsConfig, OpenApiConfig, RedisConfig, RateLimitProperties, WebSocketConfig
+│       │   │   ├── controller/   # AuthController (Member 1), HealthController (Shared)
+│       │   │   ├── dto/          # ApiResponse, ErrorResponse, Auth/User DTOs
+│       │   │   ├── entity/       # BaseEntity, User, Role, RefreshToken
+│       │   │   ├── exception/    # ApiException, BadRequest/Conflict/NotFound/Unauthorized, GlobalExceptionHandler
+│       │   │   ├── repository/   # UserRepository, RefreshTokenRepository
+│       │   │   ├── security/     # SecurityConfig, JwtService, JwtAuthenticationFilter, UserPrincipal, RateLimitingFilter
+│       │   │   ├── service/      # AuthService, RefreshTokenService, RateLimiterService
+│       │   │   └── util/         # AppConstants, TokenHashUtils
+│       │   └── resources/
+│       │       ├── application.yml
+│       │       ├── application-dev.yml
+│       │       ├── application-prod.yml
+│       │       └── db/migration/
+│       │           └── V1__init_auth_schema.sql   # Owned by Member 1 — DO NOT MODIFY
+│       └── test/
+│           ├── java/com/hackathon/backend/util/TokenHashUtilsTest.java
+│           └── resources/application-test.yml
+└── Readme.md                     # This file (single source of truth)
+```
 
-This is only an example. Inspect the actual repository and document its real structure.
+### Recommended Placement for Business Backend (Member 2)
 
-Explain the responsibility of each important folder.
+To match the existing layer-based package structure without refactoring Member 1's code, add new business classes inside the existing top-level packages (with clear prefixes/naming) and keep all new database tables in `V2__init_credit_card_schema.sql`:
 
-## 6. Frontend Documentation
-
-Document:
-
-- Frontend technology stack and versions.
-- Application entry point.
-- Pages and routing.
-- Component architecture.
-- Shared/reusable components.
-- State management.
-- API service layer.
-- TanStack Query usage.
-- Zustand usage.
-- Form handling and validation.
-- UI styling and design system.
-- Error and loading states.
-- Environment configuration.
-
-Explain how the frontend communicates with the Spring Boot backend.
-
-Provide exact installation and execution commands based on the actual package manager and package.json.
-
-Include the correct frontend URL and backend API base URL only when verified.
-
-## 7. Backend Documentation
-
-Document the actual Spring Boot backend architecture.
-
-Explain the responsibility of each package:
-
-- config
-- controller
-- dto
-- entity
-- exception
-- repository
-- security
-- service
-- util
-
-Inspect the actual Java files and explain their responsibilities.
-
-Document:
-
-- Application entry point.
-- REST controllers.
-- Request and response DTOs.
-- Entity relationships.
-- Repository layer.
-- Business logic.
-- Exception handling.
-- Security configuration.
-- JWT implementation.
-- Refresh token implementation.
-- Rate limiting, if implemented.
-- CORS configuration.
-- Redis configuration.
-- WebSocket configuration.
-- OpenAPI configuration.
-
-Document the actual API endpoints, HTTP methods, request formats, response formats and authentication requirements.
-
-Do not invent API endpoints.
-
-## 8. Database Documentation
-
-Inspect all entities and SQL migrations.
-
-Document:
-
-- Database name and configuration.
-- Tables.
-- Columns and data types.
-- Primary keys.
-- Foreign keys.
-- Unique constraints.
-- Indexes.
-- Relationships.
-- Entity-to-table mappings.
-- Migration strategy using Flyway.
-
-Create an accurate Mermaid ER diagram based on the actual database schema.
-
-Explain how database migrations work and how developers should introduce new migrations.
-
-Establish a consistent naming convention for:
-
-- Tables.
-- Columns.
-- Primary keys.
-- Foreign keys.
-- Entity classes.
-- Repository interfaces.
-- Migration files.
-
-Do not change the existing database schema while documenting it.
-
-## 9. API Documentation and Integration
-
-Create a central API documentation section.
-
-For every implemented endpoint, document:
-
-| Field | Description |
+| Layer | Business Classes to Add (Planned) |
 |---|---|
-| Method | HTTP method |
-| Endpoint | Exact API URL |
-| Purpose | Endpoint responsibility |
-| Authentication | Required or not |
-| Request | Request body or parameters |
-| Response | Expected response |
-| Status codes | Relevant HTTP status codes |
+| `entity/` | `Customer`, `CreditCardApplication`, `CreditScore`, `CreditCard`, `PinCredential`, `AuditLog`, plus enums (`ApplicationStatus`, `CardTier`, `IdentityDocumentType`, `AuditAction`, `EmploymentType`) |
+| `repository/` | `CustomerRepository`, `CreditCardApplicationRepository`, `CreditScoreRepository`, `CreditCardRepository`, `PinCredentialRepository`, `AuditLogRepository` |
+| `dto/` | `CustomerRequest`, `CustomerResponse`, `CreditCardApplicationRequest`, `CreditCardApplicationResponse`, `CreditScoreResponse`, `ApprovalDecisionRequest`, `CreditCardResponse`, `PinSetupRequest`, `AuditLogResponse` |
+| `service/` | `CustomerService`, `CreditCardApplicationService`, `CreditRatingService`, `CardApprovalService`, `CreditCardService`, `PinCredentialService`, `AuditLogService` |
+| `controller/` | `CustomerController`, `CreditCardApplicationController`, `CreditScoreController`, `CreditCardController`, `PinController`, `AuditLogController` |
+| `db/migration/` | `V2__init_credit_card_schema.sql` (new tables only; never modify `V1__init_auth_schema.sql`) |
 
-Document the API integration process for frontend developers.
+---
 
-Explain:
+## 7. Authentication / Business Integration Contract
 
-- How to configure the API base URL.
-- How to send authentication tokens.
-- How to handle expired access tokens.
-- How refresh tokens work, if implemented.
-- How to handle API errors.
-- How to handle loading states.
-- How to maintain consistent API response structures.
+1. **No duplicate auth or JWT validation:** Business services and controllers must **never** parse JWTs directly or create new `User` / `RefreshToken` entities.
+2. **Obtaining authenticated identity:** Business controllers obtain the logged-in user directly from Spring Security:
+   ```java
+   @AuthenticationPrincipal UserPrincipal principal
+   ```
+   Key fields already exposed by `UserPrincipal`:
+   - `principal.getId()` → `UUID` (matches `users.id`)
+   - `principal.getEmail()` → `String` (`getUsername()` returns email)
+   - `principal.getDisplayUsername()` → `String`
+   - `principal.getAuthorities()` → `ROLE_USER` or `ROLE_ADMIN`
+3. **Shared User ↔ Customer mapping:** `customers.user_id` is a `UUID` unique foreign key referencing `users.id` (`1:1`). When an authenticated user submits an application or accesses their profile, look up `Customer` by `user_id = principal.getId()` (creating it on first profile/application submission if not yet present).
+4. **Shared SecurityConfig:** All endpoints outside the explicit `permitAll()` list in `SecurityConfig.java` already require authentication (`anyRequest().authenticated()`). Admin-only endpoints (e.g., manual approval overrides, viewing all audit logs) should use `@PreAuthorize("hasRole('ADMIN')")` (enabled via `@EnableMethodSecurity` already present in `SecurityConfig`).
+5. **Standard Response Envelope:** All controllers wrap responses in `ApiResponse<T>`:
+   ```json
+   {
+     "success": true,
+     "message": "Success",
+     "data": {},
+     "timestamp": "2026-12-31T05:00:00Z"
+   }
+   ```
+   Errors are returned by `GlobalExceptionHandler` using `ErrorResponse`:
+   ```json
+   {
+     "status": 400,
+     "error": "Bad Request",
+     "message": "Validation failed",
+     "path": "/api/v1/applications",
+     "timestamp": "2026-12-31T05:00:00Z",
+     "validationErrors": { "field": "error message" }
+   }
+   ```
 
-If an API is incomplete, label it clearly.
+---
 
-## 10. Authentication and Security
+## 8. Business Module Implementation Plan
 
-Document the actual authentication implementation.
+### A. Application Module
+- Capture basic customer details (full name, date of birth, phone, address).
+- Capture employment details (employer name, employment type, monthly/annual income, existing credit cards count/flag).
+- Capture identity document information (document type and document ID).
+- Validate all fields with Jakarta Validation (`@NotBlank`, `@Positive`, `@Past`, `@Size`, `@Pattern`).
+- Persist application linked to `customers.id` with initial status `SUBMITTED`.
+- Track lifecycle statuses: `SUBMITTED` → `UNDER_REVIEW` → `APPROVED` | `ADDITIONAL_DOCUMENTS_REQUIRED` | `REJECTED`.
 
-Include:
+### B. Credit Rating Module
+- Check `credit_scores` for an existing score for the customer.
+- If present, retrieve and return it (or recalculate if team confirms periodic refresh).
+- Otherwise calculate score based on agreed salary and existing-card rules (see [Open Decisions](#16-unresolved-decisions-requiring-team-confirmation) for overlapping condition precedence).
+- Persist/update `credit_scores` and record an `AUDIT` entry.
 
-- User registration.
-- User login.
-- JWT generation.
-- Access token validation.
-- Refresh token flow.
-- Logout and token invalidation, if implemented.
-- Password hashing.
-- Spring Security filter chain.
-- Authorization and role management.
-- CORS.
-- Rate limiting.
-- Secure environment variable management.
+### C. Card Approval & Generation Module
+| Credit Score | Decision | Card Tier | Credit Limit |
+|---|---|---|---|
+| `500` | `APPROVED` | `PLATINUM` | `$40,000` |
+| `300` | `APPROVED` | `GOLD` | `$20,000` |
+| `150` | `APPROVED` | `VISA` | `$10,000` |
+| `50` | `ADDITIONAL_DOCUMENTS_REQUIRED` | — | — |
 
-Explain the authentication flow step by step.
+- For `APPROVED` applications:
+  - Generate a unique card number (Luhn-valid, uniqueness enforced by DB constraint).
+  - Store **masked** display number (`**** **** **** 1234`) + encrypted/hashed lookup value for PIN verification (exact storage strategy to be confirmed).
+  - Generate a secure 4-digit first-time PIN, store only its BCrypt hash in `pin_credentials` with `is_initial_pin = true`, and return it **once** in the issuance response (never logged or stored in plaintext).
+  - Enforce **one card per approved application** (`UNIQUE(application_id)`) to prevent duplicate generation.
 
-Never include actual secrets, passwords, tokens or private keys.
+### D. PIN Module
+- Validate card number matches an active issued card belonging to the authenticated customer.
+- Validate submitted initial PIN against stored BCrypt hash.
+- Validate identity document ID matches the customer's record.
+- Validate new PIN format (4 digits) and confirmation match.
+- Reject if new PIN equals the initial PIN (prevent reuse).
+- Hash and save new PIN, set `is_initial_pin = false`, increment `pin_change_count`, and record `pin_changed_at`.
+- Create an audit entry (never store old/new PIN values).
 
-## 11. Environment Variables and Configuration
+### E. Audit Module
+- Append-only `audit_logs` table recording:
+  - `APPLICATION_SUBMITTED`
+  - `CREDIT_SCORE_EVALUATED`
+  - `APPROVAL_DECISION_RECORDED`
+  - `ADDITIONAL_DOCUMENTS_REQUESTED`
+  - `CREDIT_CARD_GENERATED`
+  - `PIN_SETUP_COMPLETED`
+  - `PIN_CHANGED`
+- **Strict redaction rule:** Never store passwords, PINs, JWT/refresh tokens, or full unmasked card numbers in `audit_logs` or application logs.
 
-Inspect all configuration files.
+---
 
-Create a complete environment-variable reference table:
+## 9. Database Design & ER Diagram
+
+`V1__init_auth_schema.sql` (**Implemented, Member 1**) owns `users` and `refresh_tokens`.
+`V2__init_credit_card_schema.sql` (**Planned, Member 2**) will add the 6 domain tables below without duplicating or altering `users`.
+
+```mermaid
+erDiagram
+    users ||--o{ refresh_tokens : "has"
+    users ||--o| customers : "maps 1:1"
+    customers ||--o| credit_scores : "has"
+    customers ||--o{ credit_card_applications : "submits"
+    credit_card_applications ||--o| credit_cards : "issues (max 1)"
+    credit_cards ||--|| pin_credentials : "secured by"
+    users ||--o{ audit_logs : "actor"
+
+    users {
+        uuid id PK
+        varchar username UK
+        varchar email UK
+        varchar password_hash
+        varchar role
+        boolean enabled
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    refresh_tokens {
+        uuid id PK
+        uuid user_id FK
+        varchar token_hash UK
+        timestamptz expires_at
+        boolean revoked
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    customers {
+        uuid id PK
+        uuid user_id FK "UNIQUE"
+        varchar full_name
+        date date_of_birth
+        varchar phone
+        varchar address
+        varchar identity_doc_type
+        varchar identity_doc_id UK
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    credit_card_applications {
+        uuid id PK
+        uuid customer_id FK
+        varchar employment_type
+        varchar employer_name
+        numeric annual_income
+        boolean has_existing_card
+        integer existing_card_count
+        integer evaluated_score
+        varchar status
+        varchar decision_notes
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    credit_scores {
+        uuid id PK
+        uuid customer_id FK "UNIQUE"
+        integer score
+        varchar calculation_source
+        timestamptz evaluated_at
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    credit_cards {
+        uuid id PK
+        uuid application_id FK "UNIQUE"
+        uuid customer_id FK
+        varchar card_number_hash UK
+        varchar masked_card_number
+        varchar last_four
+        varchar card_tier
+        numeric credit_limit
+        varchar expiry_month_year
+        varchar status
+        timestamptz issued_at
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    pin_credentials {
+        uuid id PK
+        uuid card_id FK "UNIQUE"
+        varchar pin_hash
+        boolean is_initial_pin
+        integer failed_attempts
+        timestamptz locked_until
+        timestamptz pin_changed_at
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    audit_logs {
+        uuid id PK
+        uuid actor_user_id FK "nullable for system"
+        varchar entity_type
+        uuid entity_id
+        varchar action
+        text summary
+        timestamptz created_at
+    }
+```
+
+### Flyway Migration Coordination
+- `V1__init_auth_schema.sql` — **Committed (Member 1). Never modify.**
+- `V2__init_credit_card_schema.sql` — **Planned (Member 2).** Creates `customers`, `credit_card_applications`, `credit_scores`, `credit_cards`, `pin_credentials`, `audit_logs` plus indexes and constraints.
+- Future schema changes must always be added as a new versioned file (`V3__...`, `V4__...`). Coordinate version numbers in team chat before opening a PR.
+
+---
+
+## 10. API Endpoint Documentation
+
+Base URL (local): `http://localhost:8080`
+Swagger UI (`dev` profile): `http://localhost:8080/swagger-ui.html`
+
+### Implemented Endpoints
+
+| Method | Endpoint | Auth | Purpose | Status Codes |
+|---|---|---|---|---|
+| `GET` | `/api/v1/health` | Public | Basic service health check | `200` |
+| `GET` | `/actuator/health` | Public | Spring Boot Actuator health | `200`, `503` |
+| `POST` | `/api/v1/auth/register` | Public | Register user (`username`, `email`, `password`) | `201`, `400`, `409` |
+| `POST` | `/api/v1/auth/login` | Public | Login (`email`, `password`) → returns token pair | `200`, `400`, `401` |
+| `POST` | `/api/v1/auth/refresh` | Public | Rotate refresh token → new token pair | `200`, `400`, `401` |
+| `POST` | `/api/v1/auth/logout` | Public | Revoke refresh token | `200`, `400` |
+| `GET` | `/api/v1/auth/me` | Bearer JWT | Get current authenticated user | `200`, `401`, `404` |
+
+### Planned Business API Contracts (Member 2)
+
+> Not yet implemented. Frontend and backend teams should confirm exact field names before coding.
+
+| Method | Endpoint | Auth | Purpose |
+|---|---|---|---|
+| `GET` | `/api/v1/customers/me` | Bearer JWT | Get authenticated customer profile |
+| `PUT` | `/api/v1/customers/me` | Bearer JWT | Create or update customer profile & identity document |
+| `POST` | `/api/v1/applications` | Bearer JWT | Submit a new credit card application |
+| `GET` | `/api/v1/applications/me` | Bearer JWT | List current customer's applications |
+| `GET` | `/api/v1/applications/{applicationId}` | Bearer JWT | Get application details & status (owner or `ADMIN`) |
+| `POST` | `/api/v1/applications/{applicationId}/evaluate` | Bearer JWT | Trigger credit rating & approval decision |
+| `GET` | `/api/v1/credit-scores/me` | Bearer JWT | Get current customer's credit score |
+| `POST` | `/api/v1/cards/issue/{applicationId}` | Bearer JWT | Generate unique card & initial PIN for an approved application |
+| `GET` | `/api/v1/cards/me` | Bearer JWT | List masked credit cards owned by current customer |
+| `POST` | `/api/v1/pin/setup` | Bearer JWT | First-time PIN setup / change (validates card number, initial PIN, identity doc ID, new PIN + confirm) |
+| `GET` | `/api/v1/audit-logs` | Bearer JWT (`ADMIN`) | Paginated audit trail (filter by `entityType`, `entityId`, `action`) |
+| `GET` | `/api/v1/audit-logs/me` | Bearer JWT | Current customer's own audit events |
+
+---
+
+## 11. Naming Conventions
+
+| Layer | Rule | Example |
+|---|---|---|
+| Java Packages | lowercase | `com.hackathon.backend.service` |
+| Java Classes / Enums | PascalCase | `CreditCardApplication` |
+| Methods & Variables | camelCase | `calculateCreditScore` |
+| Constants | UPPER_SNAKE_CASE | `API_V1_PREFIX` |
+| DTOs | `Request` / `Response` suffix | `CreditCardApplicationRequest` |
+| Repositories | `EntityNameRepository` | `CreditCardRepository` |
+| Services | `EntityNameService` | `CreditCardService` |
+| Controllers | `EntityNameController` | `CreditCardController` |
+| DB Tables & Columns | snake_case | `credit_card_applications.annual_income` |
+| Flyway Migrations | `V<number>__description.sql` | `V2__init_credit_card_schema.sql` |
+| Frontend Components / Types | PascalCase | `ApplicationForm.tsx`, `CardResponse` |
+| Frontend Hooks | `use` + PascalCase | `useCreditScore.ts` |
+
+---
+
+## 12. Environment Variables & Configuration
+
+Copy `backend/.env.example` to `backend/.env`. **Never commit `.env`.**
 
 | Variable | Purpose | Required | Example |
 |---|---|---|---|
-
-Include only variables actually used by the project.
-
-Explain:
-
-- Frontend environment configuration.
-- Backend environment configuration.
-- PostgreSQL configuration.
-- Redis configuration.
-- JWT configuration.
-- Docker environment configuration.
-- Development and production profiles.
-
-Use placeholders for secrets.
-
-Never expose actual .env contents.
-
-Clearly distinguish frontend environment variables from backend environment variables.
-
-## 12. Local Development Setup
-
-Write exact, step-by-step setup instructions for a new developer who has just cloned the repository.
-
-Include prerequisites and required versions.
-
-Document:
-
-1. Clone the repository.
-2. Configure environment variables.
-3. Start PostgreSQL.
-4. Start Redis if required.
-5. Run database migrations.
-6. Start the Spring Boot backend.
-7. Install frontend dependencies.
-8. Start the frontend.
-9. Verify the application.
-10. Access API documentation.
-
-Provide exact PowerShell commands for Windows developers.
-
-Also provide Linux/macOS commands where appropriate.
-
-Do not use commands that assume a tool or script exists unless you verify it.
-
-## 13. Docker and Deployment
-
-Inspect Dockerfile and docker-compose.yml.
-
-Document:
-
-- Available services.
-- Container names.
-- Ports.
-- Networks.
-- Volumes.
-- Environment variables.
-- Database persistence.
-- Startup dependencies.
-- Health checks, if configured.
-
-Provide correct Docker build and run commands.
-
-Document deployment requirements and distinguish implemented deployment configuration from future deployment work.
-
-## 14. Team Collaboration and Git Workflow
-
-This is a collaborative hackathon project. Establish a clear and consistent Git workflow.
-
-Document:
-
-- Repository structure.
-- Main branch purpose.
-- Feature branch strategy.
-- Pull request process.
-- Code review expectations.
-- Merge conflict handling.
-- Commit message conventions.
-
-Recommended branch naming:
-
-- feature/frontend-...
-- feature/backend-...
-- feature/database-...
-- fix/...
-- docs/...
-
-Recommended commit message examples:
-
-- feat(frontend): add login page
-- feat(backend): implement user registration
-- feat(database): add user migration
-- fix(backend): resolve authentication error
-- docs: update project documentation
-
-Do not assume all team members have permission to push directly to master.
-
-Recommend feature branches and pull requests to protect the main branch.
-
-## 15. Strict Naming Conventions
-
-Create a central naming convention table that all developers must follow.
-
-Include:
-
-### Frontend
-
-- React components: PascalCase.
-- Hooks: camelCase with use prefix.
-- Variables and functions: camelCase.
-- Constants: UPPER_SNAKE_CASE where appropriate.
-- TypeScript interfaces and types: PascalCase.
-- CSS classes: consistent Tailwind utility usage.
-- API service functions: consistent camelCase.
-
-### Backend
-
-- Packages: lowercase.
-- Classes: PascalCase.
-- Methods: camelCase.
-- Variables: camelCase.
-- Constants: UPPER_SNAKE_CASE.
-- Repository interfaces: EntityNameRepository.
-- Service classes: EntityNameService.
-- Controller classes: EntityNameController.
-- DTOs: meaningful Request/Response suffixes.
-- Database tables and columns: consistent snake_case.
-
-### Database
-
-- Tables: snake_case.
-- Columns: snake_case.
-- Primary keys and foreign keys: consistent descriptive names.
-- Flyway migrations: V<number>__description.sql.
-
-Make sure these conventions match the existing project wherever possible.
-
-If existing naming differs, document the current convention and recommend a migration strategy rather than renaming files or classes automatically.
-
-## 16. Coding Standards and Integration Rules
-
-Create clear rules for the entire team.
-
-Include:
-
-- Separation of frontend and backend responsibilities.
-- Reusable component practices.
-- Service-layer business logic.
-- DTO usage.
-- Validation.
-- Exception handling.
-- API response consistency.
-- Database migration discipline.
-- Environment variable security.
-- Code formatting.
-- Testing expectations.
-- Avoiding duplicate implementations.
-- Avoiding hardcoded API URLs.
-- Avoiding direct database access from controllers.
-- Maintaining backward-compatible API changes where possible.
-
-Define how frontend and backend developers should coordinate when changing API contracts.
-
-## 17. Testing
-
-Document the actual testing setup.
-
-Include:
-
-- Frontend testing tools, if present.
-- Backend unit tests.
-- Integration tests.
-- Authentication tests.
-- Repository tests.
-- API testing.
-- Database migration verification.
-
-Provide exact test commands based on the repository configuration.
-
-Clearly label missing test coverage as future work.
-
-## 18. Troubleshooting
-
-Include common issues and solutions for:
-
-- Frontend dependency installation.
-- Vite startup.
-- Backend startup.
-- Java version mismatch.
-- Maven build errors.
-- PostgreSQL connection failures.
-- Redis connection failures.
-- Flyway migration failures.
-- CORS errors.
-- JWT authentication failures.
-- Port conflicts.
-- Docker issues.
-- Git merge conflicts.
-
-Only provide solutions relevant to the actual stack.
-
-## 19. Project Status and Future Enhancements
-
-Add an implementation-status section.
-
-Separate:
-
-- Completed features.
-- In-progress features.
-- Pending features.
-- Known limitations.
-- Future enhancements.
-
-Derive this from actual source code and repository state.
-
-Do not claim a feature is complete without evidence.
-
-## 20. Final README Quality Requirements
-
-The final README must:
-
-- Be comprehensive and professionally structured.
-- Use consistent terminology throughout.
-- Include a table of contents.
-- Use meaningful Markdown headings.
-- Include Mermaid diagrams.
-- Include useful tables.
-- Include copy-paste-ready setup commands.
-- Include actual folder structures.
-- Explain frontend/backend/database integration.
-- Be understandable to new team members.
-- Avoid duplicate or contradictory instructions.
-- Avoid invented features, endpoints, tables and configurations.
-- Avoid exposing secrets.
-- Use the same technology names and naming conventions throughout.
-
-## IMPORTANT: STRICT EXECUTION RULES
-
-1. Inspect the existing repository before writing.
-2. Do not modify frontend source code.
-3. Do not modify backend source code.
-4. Do not modify database migrations.
-5. Do not modify application configurations.
-6. Do not install or update dependencies.
-7. Do not create fake APIs or database tables.
-8. Do not change the existing architecture.
-9. Do not delete existing files.
-10. Do not commit or push anything to GitHub.
-11. Only create or update the root-level README file.
-12. Preserve the existing repository structure.
-
-If information is missing, explicitly state that it needs confirmation from the team instead of guessing.
-
-### FINAL DELIVERABLE
-
-Create:
-
-`HCL_Internal_Hackathon/Readme.md`
-
-If a root README already exists, update that file instead of creating a duplicate README with a different filename.
-
-After completing the task, provide:
-
-1. Confirmation that the README was created.
-2. Summary of all sections documented.
-3. Any missing information that requires team confirmation.
-4. Any inconsistencies discovered between frontend, backend and database.
-5. Confirmation that no application source code or configuration was modified.
-
-The final result should be a single comprehensive project README that every team member can follow as the official project documentation.
+| `SPRING_PROFILES_ACTIVE` | Active profile (`dev` / `prod`) | No | `dev` |
+| `SERVER_PORT` | Backend HTTP port | No | `8080` |
+| `DB_HOST` | PostgreSQL host (`postgres` in Docker) | Yes | `localhost` |
+| `DB_PORT` | PostgreSQL port | No | `5432` |
+| `DB_NAME` | Database name | Yes | `app_db` |
+| `DB_USERNAME` | PostgreSQL username | Yes | `your_db_username` |
+| `DB_PASSWORD` | PostgreSQL password | Yes | `your_strong_db_password` |
+| `REDIS_HOST` | Redis host (`redis` in Docker) | No | `localhost` |
+| `REDIS_PORT` | Redis port | No | `6379` |
+| `REDIS_PASSWORD` | Redis password (blank if none) | No | `` |
+| `JWT_SECRET` | Base64 secret (min 256 bits / 32 bytes) | Yes | `openssl rand -base64 48` |
+| `JWT_ACCESS_TOKEN_EXPIRATION_MS` | Access token TTL | No | `900000` |
+| `JWT_REFRESH_TOKEN_EXPIRATION_MS` | Refresh token TTL | No | `604800000` |
+| `JWT_ISSUER` | JWT issuer claim | No | `hcl-hackathon-backend` |
+| `CORS_ALLOWED_ORIGINS` | Comma-separated frontend URLs | No | `http://localhost:5173,http://127.0.0.1:5173` |
+| `RATE_LIMIT_ENABLED` | Enable Redis rate limiter | No | `true` |
+| `SWAGGER_ENABLED` | Toggle Swagger UI in `prod` | No | `false` |
+
+---
+
+## 13. Local Development & Testing Instructions
+
+### Prerequisites
+- **Java 21** (verify with `java -version`)
+- **Maven 3.9+**
+- **Docker Desktop** (for PostgreSQL 16 and Redis 7)
+- **Node.js 20+** & **npm** (for `Frontend/`)
+
+### 1. Start Backend via Docker Compose (Recommended)
+
+**PowerShell / Bash:**
+```powershell
+cd backend
+Copy-Item .env.example .env   # On Linux/macOS: cp .env.example .env
+# Edit .env with your DB credentials and a Base64 JWT_SECRET
+docker compose --env-file .env up --build
+```
+
+### 2. Run Backend Locally with Maven
+
+```powershell
+cd backend
+docker compose --env-file .env up -d postgres redis
+# Ensure .env variables are exported into your shell session
+mvn spring-boot:run
+```
+
+### 3. Build & Test Backend
+
+```powershell
+cd backend
+mvn test
+mvn clean package -DskipTests
+```
+
+### 4. Start Frontend
+
+```powershell
+cd Frontend
+npm install
+npm run dev
+```
+
+- Frontend dev server: `http://localhost:5173`
+- Backend API: `http://localhost:8080`
+- Swagger UI (`dev`): `http://localhost:8080/swagger-ui.html`
+
+---
+
+## 14. Docker & Infrastructure
+
+Defined in `backend/docker-compose.yml`:
+
+| Service | Container Name | Image | Port | Persistence |
+|---|---|---|---|---|
+| `postgres` | `backend-postgres` | `postgres:16-alpine` | `5432` | `postgres_data` volume |
+| `redis` | `backend-redis` | `redis:7-alpine` | `6379` | `redis_data` volume |
+| `backend` | `backend-api` | Multi-stage `eclipse-temurin:21` | `8080` | Depends on healthy `postgres` & `redis` |
+
+---
+
+## 15. Git Workflow & Collaboration Rules
+
+- **Branch naming:** `feature/auth-...`, `feature/business-...`, `feature/frontend-...`, `feature/database-...`, `fix/...`, `docs/...`
+- **Commit format (Conventional Commits):**
+  - `feat(business): add credit card application submission API`
+  - `feat(database): add V2 credit card schema migration`
+  - `feat(frontend): add PIN setup form`
+  - `fix(auth): handle expired refresh token response`
+  - `docs: update API contract in README`
+- **Never commit:** `.env`, secrets, passwords, PINs, tokens, or `target/` / `node_modules/`.
+- **PRs required** for any shared file (`pom.xml`, `application*.yml`, `SecurityConfig.java`, `GlobalExceptionHandler.java`, `Readme.md`).
+
+---
+
+## 16. Unresolved Decisions Requiring Team Confirmation
+
+Please confirm these items as a team before starting `V2__init_credit_card_schema.sql` and business service implementation:
+
+1. **Overlapping Credit Rating Rules:** What exact score table maps `(salary range, hasExistingCard / count)` to `{500, 300, 150, 50}`, and which rule wins when conditions overlap (e.g., highest matching score vs. strict AND)?
+2. **Existing Score Precedence:** When a customer already has a row in `credit_scores`, should we always reuse it or recalculate if income/cards change?
+3. **Identity Document Validation:** Which document types are accepted (e.g., Passport, National ID, PAN, Driver's License) and what format regex applies?
+4. **Card Number & Initial PIN Delivery:** Should card numbers be Luhn-generated, stored as SHA-256 hash + masked string (`**** **** **** 1234`), and should the initial PIN be returned once in the API response only?
+5. **PIN Policy:** Exact length (4 vs 6 digits), max failed attempts before lockout, and whether users can change their PIN again after the initial setup.
+6. **Approval Authority:** Is card approval fully automatic based on credit score, or can an `ROLE_ADMIN` manually override `ADDITIONAL_DOCUMENTS_REQUIRED` / `REJECTED`?
+7. **Frontend Stack Migration:** Confirm when Members 3+ will install React, Tailwind CSS, React Router, TanStack Query, and Zustand into `Frontend/` (currently a vanilla Vite + TypeScript starter template).
+8. **Optional Infrastructure:** Confirm whether Redis caching/rate limiting and WebSocket notifications are needed for the hackathon demo or should stay disabled/minimal.
+9. **Shared-File Changes Proposed (not yet applied):**
+   - `AppConstants.java`: add business base path constants (e.g., `/api/v1/customers`, `/api/v1/applications`, `/api/v1/credit-scores`, `/api/v1/cards`, `/api/v1/pin`, `/api/v1/audit-logs`).
+   - `GlobalExceptionHandler.java`: optionally add handlers for optimistic locking or business-specific exception types if introduced.
+   - `OpenApiConfig.java`: update API title/description from generic `"Backend API"` to `"Credit Card Application API"`.
+   - `docker-compose.yml`: Redis can remain as-is or be made an optional Compose profile if the team chooses not to run Redis locally.
