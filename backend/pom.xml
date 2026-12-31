@@ -103,6 +103,12 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- Spring Boot Mail (Email verification & notifications) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+
         <!-- Swagger / OpenAPI -->
         <dependency>
             <groupId>org.springdoc</groupId>

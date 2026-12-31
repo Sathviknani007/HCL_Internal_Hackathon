@@ -1,5 +1,7 @@
 package com.hackathon.backend.security;
 
+import com.hackathon.backend.entity.User;
+import com.hackathon.backend.exception.UnauthorizedException;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
@@ -17,6 +19,9 @@ import java.util.UUID;
 
 @Service
 public class JwtService {
+
+    public static final long PASSWORD_RESET_EXPIRATION_MS = 15 * 60 * 1000L;
+    public static final long LOGIN_OTP_TOKEN_EXPIRATION_MS = 5 * 60 * 1000L;
 
     private final JwtProperties jwtProperties;
     private final SecretKey signingKey;
@@ -38,10 +43,11 @@ public class JwtService {
         return Jwts.builder()
                 .id(UUID.randomUUID().toString())
                 .issuer(jwtProperties.issuer())
-                .subject(principal.getEmail())
+                .subject(principal.getUserId())
                 .claims(Map.of(
                         "uid", principal.getId().toString(),
-                        "username", principal.getDisplayUsername(),
+                        "userId", principal.getUserId(),
+                        "email", principal.getEmail(),
                         "role", role,
                         "type", "access"
                 ))
@@ -49,6 +55,64 @@ public class JwtService {
                 .expiration(Date.from(expiry))
                 .signWith(signingKey, Jwts.SIG.HS256)
                 .compact();
+    }
+
+    public String generatePasswordResetToken(User user) {
+        Instant now = Instant.now();
+        Instant expiry = now.plusMillis(PASSWORD_RESET_EXPIRATION_MS);
+
+        return Jwts.builder()
+                .id(UUID.randomUUID().toString())
+                .issuer(jwtProperties.issuer())
+                .subject(user.getUserId())
+                .claims(Map.of(
+                        "uid", user.getId().toString(),
+                        "type", "password_reset"
+                ))
+                .issuedAt(Date.from(now))
+                .expiration(Date.from(expiry))
+                .signWith(signingKey, Jwts.SIG.HS256)
+                .compact();
+    }
+
+    public String extractUserIdFromPasswordResetToken(String token) {
+        return extractUserIdFromScopedToken(token, "password_reset", "Invalid or expired password reset token");
+    }
+
+    public String generateLoginOtpToken(User user) {
+        Instant now = Instant.now();
+        Instant expiry = now.plusMillis(LOGIN_OTP_TOKEN_EXPIRATION_MS);
+
+        return Jwts.builder()
+                .id(UUID.randomUUID().toString())
+                .issuer(jwtProperties.issuer())
+                .subject(user.getUserId())
+                .claims(Map.of(
+                        "uid", user.getId().toString(),
+                        "type", "login_otp"
+                ))
+                .issuedAt(Date.from(now))
+                .expiration(Date.from(expiry))
+                .signWith(signingKey, Jwts.SIG.HS256)
+                .compact();
+    }
+
+    public String extractUserIdFromLoginOtpToken(String token) {
+        return extractUserIdFromScopedToken(token, "login_otp", "Invalid or expired login OTP challenge token");
+    }
+
+    private String extractUserIdFromScopedToken(String token, String expectedType, String errorMessage) {
+        try {
+            Claims claims = parseClaims(token);
+            String tokenType = claims.get("type", String.class);
+            Date expiration = claims.getExpiration();
+            if (!expectedType.equals(tokenType) || expiration == null || !expiration.after(new Date())) {
+                throw new UnauthorizedException(errorMessage);
+            }
+            return claims.getSubject();
+        } catch (JwtException | IllegalArgumentException ex) {
+            throw new UnauthorizedException(errorMessage);
+        }
     }
 
     public String extractSubject(String token) {

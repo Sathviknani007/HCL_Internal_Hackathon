@@ -20,8 +20,26 @@ import lombok.Setter;
 @Table(name = "users")
 public class User extends BaseEntity {
 
+    @Column(name = "user_id", nullable = false, unique = true, length = 8)
+    private String userId;
+
     @Column(name = "username", nullable = false, unique = true, length = 50)
     private String username;
+
+    @Column(name = "first_name", nullable = false, length = 100)
+    private String firstName;
+
+    @Column(name = "last_name", nullable = false, length = 100)
+    private String lastName;
+
+    @Column(name = "account_number", nullable = false, unique = true, length = 8)
+    private String accountNumber;
+
+    @Column(name = "mobile_number", nullable = false, unique = true, length = 20)
+    private String mobileNumber;
+
+    @Column(name = "address", nullable = false, length = 255)
+    private String address;
 
     @Column(name = "email", nullable = false, unique = true, length = 100)
     private String email;
@@ -33,6 +51,14 @@ public class User extends BaseEntity {
     @Column(name = "role", nullable = false, length = 30)
     @Builder.Default
     private Role role = Role.ROLE_USER;
+
+    @Column(name = "mobile_verified", nullable = false)
+    @Builder.Default
+    private boolean mobileVerified = false;
+
+    @Column(name = "email_verified", nullable = false)
+    @Builder.Default
+    private boolean emailVerified = false;
 
     @Column(name = "enabled", nullable = false)
     @Builder.Default

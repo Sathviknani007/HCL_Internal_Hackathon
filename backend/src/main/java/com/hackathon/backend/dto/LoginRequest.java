@@ -1,12 +1,12 @@
 package com.hackathon.backend.dto;
 
-import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 
 public record LoginRequest(
-        @NotBlank(message = "Email is required")
-        @Email(message = "Email must be valid")
-        String email,
+        @NotBlank(message = "User ID is required")
+        @Pattern(regexp = "^[bB][zZ]\\d{6}$", message = "User ID must be in the format BZXXXXXX")
+        String userId,
 
         @NotBlank(message = "Password is required")
         String password

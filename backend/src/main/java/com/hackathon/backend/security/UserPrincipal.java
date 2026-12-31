@@ -14,7 +14,7 @@ import java.util.UUID;
 public class UserPrincipal implements UserDetails {
 
     private final UUID id;
-    private final String username;
+    private final String userId;
     private final String email;
     private final String password;
     private final boolean enabled;
@@ -22,7 +22,7 @@ public class UserPrincipal implements UserDetails {
 
     public UserPrincipal(User user) {
         this.id = user.getId();
-        this.username = user.getUsername();
+        this.userId = user.getUserId();
         this.email = user.getEmail();
         this.password = user.getPasswordHash();
         this.enabled = user.isEnabled();
@@ -31,11 +31,7 @@ public class UserPrincipal implements UserDetails {
 
     @Override
     public String getUsername() {
-        return email;
-    }
-
-    public String getDisplayUsername() {
-        return username;
+        return userId;
     }
 
     @Override

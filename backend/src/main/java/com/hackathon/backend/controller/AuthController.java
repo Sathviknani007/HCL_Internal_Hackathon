@@ -2,10 +2,17 @@ package com.hackathon.backend.controller;
 
 import com.hackathon.backend.dto.ApiResponse;
 import com.hackathon.backend.dto.AuthResponse;
+import com.hackathon.backend.dto.ForgotPasswordRequest;
+import com.hackathon.backend.dto.ForgotPasswordResponse;
+import com.hackathon.backend.dto.LoginChallengeResponse;
 import com.hackathon.backend.dto.LoginRequest;
 import com.hackathon.backend.dto.RefreshTokenRequest;
+import com.hackathon.backend.dto.RegisterInitResponse;
 import com.hackathon.backend.dto.RegisterRequest;
+import com.hackathon.backend.dto.ResetPasswordRequest;
 import com.hackathon.backend.dto.UserResponse;
+import com.hackathon.backend.dto.VerifyLoginOtpRequest;
+import com.hackathon.backend.dto.VerifyRegistrationRequest;
 import com.hackathon.backend.entity.User;
 import com.hackathon.backend.exception.ResourceNotFoundException;
 import com.hackathon.backend.repository.UserRepository;
@@ -28,25 +35,59 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping(AppConstants.AUTH_BASE_PATH)
 @RequiredArgsConstructor
-@Tag(name = "Authentication", description = "Register, login, token refresh, logout, and current user endpoints")
+@Tag(name = "Authentication", description = "Signup with OTP/email verification, login with mobile OTP, forgot/reset password, token refresh, logout, and current user endpoints")
 public class AuthController {
 
     private final AuthService authService;
     private final UserRepository userRepository;
 
     @PostMapping("/register")
-    @Operation(summary = "Register a new user account")
-    public ResponseEntity<ApiResponse<AuthResponse>> register(@Valid @RequestBody RegisterRequest request) {
-        AuthResponse response = authService.register(request);
+    @Operation(summary = "Register a new user, generate BZXXXXXX user ID, and send mobile OTP + email verification OTP")
+    public ResponseEntity<ApiResponse<RegisterInitResponse>> register(@Valid @RequestBody RegisterRequest request) {
+        RegisterInitResponse response = authService.register(request);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.ok("User registered successfully", response));
+                .body(ApiResponse.ok("Mobile OTP and verification email sent", response));
+    }
+
+    @PostMapping("/register/verify")
+    @Operation(summary = "Verify mobile OTP and email OTP to activate account, send welcome email, and issue JWT tokens")
+    public ResponseEntity<ApiResponse<AuthResponse>> verifyRegistration(
+            @Valid @RequestBody VerifyRegistrationRequest request
+    ) {
+        AuthResponse response = authService.verifyRegistration(request);
+        return ResponseEntity.ok(ApiResponse.ok("Account verified and created successfully", response));
     }
 
     @PostMapping("/login")
-    @Operation(summary = "Authenticate with email and password")
-    public ResponseEntity<ApiResponse<AuthResponse>> login(@Valid @RequestBody LoginRequest request) {
-        AuthResponse response = authService.login(request);
+    @Operation(summary = "Validate BZXXXXXX user ID and password, then send mobile OTP for login verification")
+    public ResponseEntity<ApiResponse<LoginChallengeResponse>> login(@Valid @RequestBody LoginRequest request) {
+        LoginChallengeResponse response = authService.login(request);
+        return ResponseEntity.ok(ApiResponse.ok("Mobile OTP sent for login verification", response));
+    }
+
+    @PostMapping("/login/verify-otp")
+    @Operation(summary = "Verify login mobile OTP and issue JWT access and refresh tokens")
+    public ResponseEntity<ApiResponse<AuthResponse>> verifyLoginOtp(
+            @Valid @RequestBody VerifyLoginOtpRequest request
+    ) {
+        AuthResponse response = authService.verifyLoginOtp(request);
         return ResponseEntity.ok(ApiResponse.ok("Login successful", response));
+    }
+
+    @PostMapping("/forgot-password")
+    @Operation(summary = "Validate mobile number and email, then send change-password email to registered email")
+    public ResponseEntity<ApiResponse<ForgotPasswordResponse>> forgotPassword(
+            @Valid @RequestBody ForgotPasswordRequest request
+    ) {
+        ForgotPasswordResponse response = authService.forgotPassword(request);
+        return ResponseEntity.ok(ApiResponse.ok("Change password email sent to registered email", response));
+    }
+
+    @PostMapping("/reset-password")
+    @Operation(summary = "Reset password using the reset token sent to the registered email")
+    public ResponseEntity<ApiResponse<Void>> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        authService.resetPassword(request);
+        return ResponseEntity.ok(ApiResponse.ok("Password reset successfully", null));
     }
 
     @PostMapping("/refresh")

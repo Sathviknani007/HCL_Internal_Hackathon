@@ -42,9 +42,13 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(
                                 AppConstants.AUTH_BASE_PATH + "/register",
+                                AppConstants.AUTH_BASE_PATH + "/register/verify",
                                 AppConstants.AUTH_BASE_PATH + "/login",
+                                AppConstants.AUTH_BASE_PATH + "/login/verify-otp",
                                 AppConstants.AUTH_BASE_PATH + "/refresh",
                                 AppConstants.AUTH_BASE_PATH + "/logout",
+                                AppConstants.AUTH_BASE_PATH + "/forgot-password",
+                                AppConstants.AUTH_BASE_PATH + "/reset-password",
                                 AppConstants.API_V1_PREFIX + "/health",
                                 "/actuator/health",
                                 "/actuator/info",

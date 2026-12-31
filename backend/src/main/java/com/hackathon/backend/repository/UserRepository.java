@@ -8,11 +8,17 @@ import java.util.UUID;
 
 public interface UserRepository extends JpaRepository<User, UUID> {
 
+    Optional<User> findByUserIdIgnoreCase(String userId);
+
     Optional<User> findByEmailIgnoreCase(String email);
 
-    Optional<User> findByUsernameIgnoreCase(String username);
+    Optional<User> findByMobileNumberAndEmailIgnoreCase(String mobileNumber, String email);
+
+    boolean existsByUserIdIgnoreCase(String userId);
 
     boolean existsByEmailIgnoreCase(String email);
 
-    boolean existsByUsernameIgnoreCase(String username);
+    boolean existsByAccountNumber(String accountNumber);
+
+    boolean existsByMobileNumber(String mobileNumber);
 }

@@ -8,7 +8,12 @@ import java.util.UUID;
 
 public record UserResponse(
         UUID id,
-        String username,
+        String userId,
+        String firstName,
+        String lastName,
+        String accountNumber,
+        String mobileNumber,
+        String address,
         String email,
         Role role,
         boolean enabled,
@@ -17,7 +22,12 @@ public record UserResponse(
     public static UserResponse from(User user) {
         return new UserResponse(
                 user.getId(),
-                user.getUsername(),
+                user.getUserId(),
+                user.getFirstName(),
+                user.getLastName(),
+                user.getAccountNumber(),
+                user.getMobileNumber(),
+                user.getAddress(),
                 user.getEmail(),
                 user.getRole(),
                 user.isEnabled(),
