@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { AlertCircle, Eye, EyeOff, Loader2 } from 'lucide-react'
+import { AlertCircle, ArrowRight, Eye, EyeOff, Loader2, Sparkles } from 'lucide-react'
 import { ApiError, authApi } from '../api/auth.ts'
 import { AuthLayout } from '../components/AuthLayout.tsx'
 import { useToast } from '../components/ToastContext.tsx'
@@ -9,7 +9,7 @@ import { useAuth } from '../context/AuthContext.tsx'
 export function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { setSession } = useAuth()
+  const { setSession, enterDemoMode } = useAuth()
   const { showToast } = useToast()
 
   const redirectTo =
@@ -18,12 +18,12 @@ export function LoginPage() {
   const [userId, setUserId] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
-  const handleCredentialsSubmit = async (e: FormEvent) => {
+  /* Single-step login matching Auth-Branch API_DOCUMENTATION.md */
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setFormError(null)
 
@@ -32,7 +32,7 @@ export function LoginPage() {
     if (!cleanedId) {
       next.userId = 'Enter your Bank Zenith User ID.'
     } else if (!/^BZ\d{6}$/.test(cleanedId)) {
-      next.userId = 'User ID must match BZ followed by 6 digits (e.g. BZ482913).'
+      next.userId = 'User ID must match BZ followed by 6 digits (e.g. BZ482910).'
     }
     if (!password) {
       next.password = 'Enter your password.'
@@ -64,12 +64,18 @@ export function LoginPage() {
     }
   }
 
+  const handleEnterDemo = () => {
+    enterDemoMode()
+    showToast('Entered UI Demo Mode — explore all 4 flows!', 'info')
+    navigate(redirectTo, { replace: true })
+  }
+
   return (
     <AuthLayout
       title="Customer Login"
-      subtitle="Sign in with your BZ User ID and password."
+      subtitle="Sign in with your Bank Zenith User ID (BZXXXXXX) and password."
       panelHeading="Welcome back to your credit card portal."
-      panelDescription="Sign in securely using your unique BZ User ID and password to manage your Bank Zenith cards and profile."
+      panelDescription="Apply for a credit card, view your credit rating & decision, activate your card with first-time PIN setup, and inspect the audit trail."
     >
       {formError && (
         <div
@@ -81,7 +87,7 @@ export function LoginPage() {
         </div>
       )}
 
-      <form onSubmit={handleCredentialsSubmit} noValidate className="space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <div>
           <label
             htmlFor="login-user-id"
@@ -93,7 +99,7 @@ export function LoginPage() {
             id="login-user-id"
             type="text"
             autoComplete="username"
-            placeholder="BZ482913"
+            placeholder="BZ482910"
             value={userId}
             onChange={(e) => {
               setUserId(e.target.value.toUpperCase())
@@ -174,7 +180,26 @@ export function LoginPage() {
           {submitting && (
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
           )}
-          {submitting ? 'Signing in…' : 'Login'}
+          {submitting ? 'Signing In…' : 'Login'}
+        </button>
+
+        {/* Quick UI Demo Mode launcher */}
+        <div className="relative flex items-center py-1">
+          <div className="flex-1 border-t border-[#E3E8EF]" />
+          <span className="mx-3 text-[11px] font-semibold text-[#526074] uppercase">
+            or preview without backend
+          </span>
+          <div className="flex-1 border-t border-[#E3E8EF]" />
+        </div>
+
+        <button
+          type="button"
+          onClick={handleEnterDemo}
+          className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#17243A] bg-white px-5 py-2.5 text-sm font-bold text-[#17243A] transition-colors hover:bg-[#17243A] hover:text-white"
+        >
+          <Sparkles className="h-4 w-4 text-[#F36F21]" aria-hidden="true" />
+          Explore UI Demo Mode
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </button>
 
         <p className="pt-2 text-center text-sm text-[#526074]">
