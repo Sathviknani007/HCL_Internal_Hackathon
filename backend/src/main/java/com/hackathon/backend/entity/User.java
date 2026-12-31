@@ -32,7 +32,7 @@ public class User extends BaseEntity {
     @Column(name = "last_name", nullable = false, length = 100)
     private String lastName;
 
-    @Column(name = "account_number", nullable = false, unique = true, length = 8)
+    @Column(name = "account_number", nullable = false, unique = true, length = 11)
     private String accountNumber;
 
     @Column(name = "mobile_number", nullable = false, unique = true, length = 20)

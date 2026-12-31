@@ -92,14 +92,14 @@ class AuthServiceTest {
         RegisterRequest request = new RegisterRequest(
                 "Aarav",
                 "Sharma",
-                "12345678",
+                "12345678901",
                 "9876543210",
                 "123 MG Road, Bengaluru",
                 "aarav@example.com",
                 "StrongPass@123"
         );
 
-        when(userRepository.existsByAccountNumber("12345678")).thenReturn(false);
+        when(userRepository.existsByAccountNumber("12345678901")).thenReturn(false);
         when(userRepository.existsByMobileNumber("9876543210")).thenReturn(false);
         when(userRepository.existsByEmailIgnoreCase("aarav@example.com")).thenReturn(false);
         when(userRepository.existsByUserIdIgnoreCase(anyString())).thenReturn(false);
@@ -137,7 +137,7 @@ class AuthServiceTest {
                 .username("BZ123456")
                 .firstName("Aarav")
                 .lastName("Sharma")
-                .accountNumber("12345678")
+                .accountNumber("12345678901")
                 .mobileNumber("9876543210")
                 .address("123 MG Road, Bengaluru")
                 .email("aarav@example.com")
@@ -174,13 +174,13 @@ class AuthServiceTest {
         RegisterRequest request = new RegisterRequest(
                 "Aarav",
                 "Sharma",
-                "12345678",
+                "12345678901",
                 "9876543210",
                 "123 MG Road, Bengaluru",
                 "aarav@example.com",
                 "StrongPass@123"
         );
-        when(userRepository.existsByAccountNumber("12345678")).thenReturn(true);
+        when(userRepository.existsByAccountNumber("12345678901")).thenReturn(true);
 
         assertThrows(ConflictException.class, () -> authService.register(request));
     }
@@ -193,7 +193,7 @@ class AuthServiceTest {
                 .username("BZ123456")
                 .firstName("Aarav")
                 .lastName("Sharma")
-                .accountNumber("12345678")
+                .accountNumber("12345678901")
                 .mobileNumber("9876543210")
                 .address("123 MG Road")
                 .email("aarav@example.com")
@@ -240,7 +240,7 @@ class AuthServiceTest {
                 .username("BZ654321")
                 .firstName("Aarav")
                 .lastName("Sharma")
-                .accountNumber("87654321")
+                .accountNumber("10987654321")
                 .mobileNumber("9876543210")
                 .address("123 MG Road")
                 .email("aarav@example.com")

@@ -17,7 +17,7 @@ public record RegisterRequest(
         String lastName,
 
         @NotBlank(message = "Account number is required")
-        @Pattern(regexp = "^\\d{8}$", message = "Account number must be an 8-digit number")
+        @Pattern(regexp = "^\\d{11}$", message = "Account number must be an 11-digit number")
         String accountNumber,
 
         @NotBlank(message = "Mobile number is required")
