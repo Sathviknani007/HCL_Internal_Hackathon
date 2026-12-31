@@ -1,48 +1,62 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Check, Info, X } from 'lucide-react'
+import { ArrowRight, Check, X } from 'lucide-react'
 import { CREDIT_CARD_TIERS, type CreditCardTier } from '../data/landingData.ts'
 import { useScrollReveal } from '../hooks/useScrollReveal.ts'
 import { CreditCardVisual } from './CreditCardVisual.tsx'
-import { useToast } from './ToastContext.tsx'
 
 export function CardShowcaseSection() {
   const [selectedCard, setSelectedCard] = useState<CreditCardTier | null>(null)
-  const { showToast } = useToast()
   const { ref, isVisible } = useScrollReveal<HTMLElement>()
 
   return (
     <section
       id="credit-cards"
       ref={ref}
-      className="border-b border-[#E3E8EF] bg-[#F6F7F9] py-12 sm:py-14"
+      className="relative overflow-hidden border-b border-white/10 bg-[#0F1B2D] py-20 text-white sm:py-24"
     >
+      {/* Roaming ambient glow */}
       <div
-        className="scroll-reveal mx-auto max-w-6xl px-4 sm:px-6 lg:px-8"
+        className="animate-glow-roam pointer-events-none absolute top-[18%] right-[-8%] h-[420px] w-[580px] rounded-full blur-[130px]"
+        style={{
+          background:
+            'radial-gradient(circle, rgba(232,99,26,0.22) 0%, rgba(15,27,45,0) 70%)',
+        }}
+        aria-hidden="true"
+      />
+
+      <div
+        className="scroll-reveal relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"
         data-visible={isVisible}
       >
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-[11px] font-bold tracking-[0.14em] text-[#F36F21] uppercase">
-              Available Credit Cards
-            </p>
-            <h2 className="mt-1.5 text-2xl font-extrabold tracking-[-0.02em] text-[#17243A] sm:text-3xl">
-              Find the Card That Fits Your Evaluation.
+        {/* Chapter header with hairline & + crosshair */}
+        <div className="flex items-center justify-between border-b border-white/15 pb-3 text-[11px] font-semibold tracking-[0.2em] text-white/55 uppercase">
+          <span>01 — Card Portfolio</span>
+          <span className="font-light text-white/40" aria-hidden="true">
+            +
+          </span>
+        </div>
+
+        {/* Giant opposing-convergence headline */}
+        <div className="mt-8 grid items-end gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-8">
+            <h2 className="text-[clamp(2.4rem,6.4vw,5.2rem)] leading-[0.88] font-extrabold tracking-[-0.045em] text-white uppercase">
+              <span className="converge-left block">Three Cards.</span>
+              <span className="converge-right block text-white/90">
+                One <span className="text-[#E8631A]">Rating.</span>
+              </span>
             </h2>
           </div>
-          <p className="max-w-sm text-sm text-[#526074]">
-            Final card tier and illustrative limit depend on your evaluated
-            credit score.
+          <p className="text-xs leading-relaxed tracking-[0.04em] text-white/60 uppercase lg:col-span-4 lg:text-right">
+            Final card tier and credit limit depend on evaluated score —
+            applicants do not pick a card directly.
           </p>
         </div>
 
-        {/* Clean responsive grid: 1 col mobile, 2 col tablet, 3 col desktop */}
-        <div className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {/* Interactive 3D tilt cards directly on dark canvas */}
+        <div className="mt-14 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
           {CREDIT_CARD_TIERS.map((card) => (
-            <article
-              key={card.id}
-              className="stagger-item group flex flex-col rounded-2xl border border-[#E3E8EF] bg-white p-5 shadow-[var(--shadow-card)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#17243A]/20 hover:shadow-[var(--shadow-card-hover)]"
-            >
+            <article key={card.id} className="stagger-item flex flex-col">
               <CreditCardVisual
                 variant={card.id}
                 maskedNumber={card.maskedNumber}
@@ -52,86 +66,73 @@ export function CardShowcaseSection() {
                 interactive
               />
 
-              <div className="mt-4 flex items-baseline justify-between gap-2">
-                <h3 className="text-lg font-extrabold tracking-[0.03em] text-[#17243A]">
-                  {card.name}
+              <div className="mt-6 flex items-baseline justify-between gap-3">
+                <h3 className="text-xl font-bold tracking-[-0.01em] text-white">
+                  {card.displayLabel}
                 </h3>
-                <span className="tabular-nums rounded-md bg-[#F6F7F9] px-2.5 py-1 text-[11px] font-bold text-[#17243A]">
+                <span className="tabular-nums text-xs font-semibold text-[#E8631A]">
                   Score {card.scoreCategory}
                 </span>
               </div>
 
-              <div className="mt-3 rounded-xl border border-[#E3E8EF] bg-[#F6F7F9] px-3.5 py-2.5">
-                <p className="text-[10.5px] font-semibold tracking-[0.06em] text-[#526074] uppercase">
-                  Illustrative Credit Limit
-                </p>
-                <p className="tabular-nums text-xl font-extrabold text-[#17243A]">
-                  {card.creditLimit}
-                </p>
-              </div>
-
-              <p className="mt-3 flex-1 text-sm leading-relaxed text-[#526074]">
+              <p className="mt-2 flex-1 text-sm leading-relaxed text-white/60">
                 {card.description}
               </p>
 
-              <button
-                type="button"
-                onClick={() => setSelectedCard(card)}
-                className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#17243A] bg-white px-4 py-2.5 text-sm font-semibold text-[#17243A] transition-colors hover:bg-[#17243A] hover:text-white"
-              >
-                Explore {card.name}
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </button>
+              <div className="mt-5 flex items-center justify-between border-t border-white/15 pt-4">
+                <div>
+                  <p className="text-[11px] text-white/45 uppercase">
+                    Illustrative limit
+                  </p>
+                  <p className="tabular-nums text-lg font-bold text-white">
+                    {card.creditLimit}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedCard(card)}
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-white transition-colors hover:text-[#E8631A]"
+                >
+                  Details
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
             </article>
           ))}
         </div>
-
-        <p className="mt-5 flex items-start gap-2 rounded-xl border border-[#F36F21]/25 bg-[#FFF4EC]/75 px-4 py-3 text-xs leading-relaxed text-[#202B3C] sm:items-center sm:text-sm">
-          <Info
-            className="mt-0.5 h-4 w-4 shrink-0 text-[#F36F21] sm:mt-0"
-            aria-hidden="true"
-          />
-          <span>
-            <strong className="font-bold text-[#17243A]">Note:</strong> Final
-            card allocation depends on the application’s eligibility evaluation.
-            Customers cannot directly select or guarantee a card category.
-          </span>
-        </p>
       </div>
 
-      {/* Card details modal */}
+      {/* Modal */}
       {selectedCard && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#101A2B]/60 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1422]/80 p-4 backdrop-blur-xs"
           role="dialog"
           aria-modal="true"
           aria-labelledby="card-modal-title"
           onClick={() => setSelectedCard(null)}
         >
           <div
-            className="relative w-full max-w-md rounded-2xl border border-[#E3E8EF] bg-white p-6 shadow-2xl"
+            className="animate-panel-in relative w-full max-w-md rounded-xl border border-white/15 bg-[#0F1B2D] p-6 text-white shadow-2xl sm:p-7"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               type="button"
               onClick={() => setSelectedCard(null)}
-              className="absolute top-4 right-4 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E3E8EF] text-[#526074] hover:bg-[#F6F7F9] hover:text-[#17243A]"
+              className="absolute top-4 right-4 rounded-md p-1.5 text-white/60 hover:bg-white/10 hover:text-white"
               aria-label="Close card details"
             >
               <X className="h-4 w-4" />
             </button>
 
-            <p className="text-[11px] font-bold tracking-[0.12em] text-[#F36F21] uppercase">
-              Illustrative Category
-            </p>
-            <h3
-              id="card-modal-title"
-              className="mt-0.5 text-xl font-extrabold text-[#17243A]"
-            >
+            <h3 id="card-modal-title" className="text-xl font-bold text-white">
               {selectedCard.displayLabel}
             </h3>
+            <p className="mt-1 text-xs text-white/60">
+              Illustrative limit {selectedCard.creditLimit} · Score{' '}
+              {selectedCard.scoreCategory}
+            </p>
 
-            <div className="mt-4">
+            <div className="mt-5">
               <CreditCardVisual
                 variant={selectedCard.id}
                 maskedNumber={selectedCard.maskedNumber}
@@ -141,14 +142,14 @@ export function CardShowcaseSection() {
               />
             </div>
 
-            <ul className="mt-4 space-y-2">
+            <ul className="mt-5 divide-y divide-white/10">
               {selectedCard.highlights.map((item) => (
                 <li
                   key={item}
-                  className="flex items-start gap-2 text-sm text-[#202B3C]"
+                  className="flex items-start gap-2.5 py-2.5 text-sm text-white/85"
                 >
                   <Check
-                    className="mt-0.5 h-4 w-4 shrink-0 text-[#F36F21]"
+                    className="mt-0.5 h-4 w-4 shrink-0 text-[#E8631A]"
                     aria-hidden="true"
                   />
                   <span>{item}</span>
@@ -156,22 +157,18 @@ export function CardShowcaseSection() {
               ))}
             </ul>
 
-            <div className="mt-5 flex gap-2.5">
+            <div className="mt-6 flex gap-3">
               <Link
                 to="/signup"
-                onClick={() => {
-                  setSelectedCard(null)
-                  showToast('Continuing to account signup.', 'info')
-                }}
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#F36F21] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#D95E16]"
+                onClick={() => setSelectedCard(null)}
+                className="flex-1 rounded-md bg-[#E8631A] py-2.5 text-center text-sm font-semibold text-white hover:bg-[#C95212]"
               >
-                Apply Now
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                Start application
               </Link>
               <button
                 type="button"
                 onClick={() => setSelectedCard(null)}
-                className="rounded-lg border border-[#E3E8EF] px-4 py-2.5 text-sm font-semibold text-[#17243A] hover:bg-[#F6F7F9]"
+                className="rounded-md border border-white/20 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/10"
               >
                 Close
               </button>

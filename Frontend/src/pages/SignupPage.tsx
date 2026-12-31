@@ -8,6 +8,7 @@ import {
   EyeOff,
   Info,
   Loader2,
+  MailCheck,
   ShieldCheck,
 } from 'lucide-react'
 import { ApiError, authApi, type RegisterResponse } from '../api/auth.ts'
@@ -31,20 +32,20 @@ type FieldErrors = Record<string, string>
 
 const NAME_REGEX = /^[A-Za-z\s'-]+$/
 const PASSWORD_REGEX =
-  /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#^()_+=-]).{8,72}$/
-const MOBILE_REGEX = /^\+?\d{10,15}$/
+  /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,72}$/
+const MOBILE_REGEX = /^[+]?[0-9]{10,15}$/
 
 const PASSWORD_CHECKS = [
   { label: '8–72 chars', test: (v: string) => v.length >= 8 && v.length <= 72 },
   { label: 'Uppercase', test: (v: string) => /[A-Z]/.test(v) },
   { label: 'Lowercase', test: (v: string) => /[a-z]/.test(v) },
   { label: 'Number', test: (v: string) => /\d/.test(v) },
-  { label: 'Special (@$!%*?&#…)', test: (v: string) => /[@$!%*?&#^()_+=-]/.test(v) },
+  { label: 'Special char', test: (v: string) => /[^A-Za-z0-9]/.test(v) },
 ]
 
 export function SignupPage() {
   const navigate = useNavigate()
-  const { setSession } = useAuth()
+  const { setSession, enterDemoMode } = useAuth()
   const { showToast } = useToast()
   const countdown = useCountdown()
 
@@ -98,7 +99,11 @@ export function SignupPage() {
     if (last.length < 1 || last.length > 100 || !NAME_REGEX.test(last)) {
       next.lastName = "Use 1–100 characters (letters, spaces, -, or ' only)."
     }
-    if (!email || email.length > 100 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (
+      !email ||
+      email.length > 100 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+    ) {
       next.email = 'Enter a valid email address (max 100 chars).'
     }
     if (!/^\d{11}$/.test(acct)) {
@@ -142,7 +147,7 @@ export function SignupPage() {
       setErrors({})
       countdown.start(result.otpExpiresInMs || 600_000)
       setStep('verify')
-      showToast(`Account created! Your User ID is ${result.userId}.`, 'success')
+      showToast(`Verification email sent! User ID: ${result.userId}.`, 'success')
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.body.validationErrors) {
@@ -162,12 +167,11 @@ export function SignupPage() {
     if (!registration) return
     setFormError(null)
 
-    const next: FieldErrors = {}
     if (!/^\d{6}$/.test(emailOtp.trim())) {
-      next.emailOtp = 'Enter the 6-digit email OTP.'
+      setErrors({ emailOtp: 'Enter the 6-digit email OTP.' })
+      return
     }
-    setErrors(next)
-    if (Object.keys(next).length > 0) return
+    setErrors({})
 
     setSubmitting(true)
     try {
@@ -185,7 +189,7 @@ export function SignupPage() {
         }
         setFormError(err.body.message)
       } else {
-        setFormError('OTP verification failed. Please retry both OTPs.')
+        setFormError('Email OTP verification failed. Please try again.')
       }
     } finally {
       setSubmitting(false)
@@ -199,14 +203,14 @@ export function SignupPage() {
 
   return (
     <AuthLayout
-      title={step === 'form' ? 'Open an Account' : 'Verify Your Account'}
+      title={step === 'form' ? 'Open an Account' : 'Verify Your Email'}
       subtitle={
         step === 'form'
-          ? 'Register to receive your unique BZ User ID and verify via email OTP.'
-          : 'Enter the 6-digit OTP sent to your registered email.'
+          ? 'Register to receive your unique BZ User ID and verify your email via OTP.'
+          : 'Enter the 6-digit verification code sent to your email address.'
       }
       panelHeading="Start your digital credit card journey."
-      panelDescription="Your Bank Zenith account is protected with email OTP verification and a server-generated User ID in the BZXXXXXX format."
+      panelDescription="Your account receives a server-generated BZXXXXXX User ID and is activated once your email verification OTP is confirmed."
     >
       {/* 2-step indicator */}
       <div className="mb-5 flex items-center gap-2 text-xs font-bold">
@@ -227,7 +231,7 @@ export function SignupPage() {
               : 'bg-[#F6F7F9] text-[#526074]'
           }`}
         >
-          2. Verify Email OTP
+          2. Email OTP
         </span>
       </div>
 
@@ -254,7 +258,7 @@ export function SignupPage() {
               <input
                 id="signup-first-name"
                 type="text"
-                placeholder="Asha"
+                placeholder="Aarav"
                 value={form.firstName}
                 onChange={(e) => updateField('firstName', e.target.value)}
                 className={inputClass('firstName')}
@@ -278,7 +282,7 @@ export function SignupPage() {
               <input
                 id="signup-last-name"
                 type="text"
-                placeholder="Rao"
+                placeholder="Sharma"
                 value={form.lastName}
                 onChange={(e) => updateField('lastName', e.target.value)}
                 className={inputClass('lastName')}
@@ -305,7 +309,7 @@ export function SignupPage() {
                 id="signup-email"
                 type="email"
                 autoComplete="email"
-                placeholder="asha@example.com"
+                placeholder="aarav@example.com"
                 value={form.email}
                 onChange={(e) => updateField('email', e.target.value)}
                 className={inputClass('email')}
@@ -389,7 +393,7 @@ export function SignupPage() {
             <textarea
               id="signup-address"
               rows={2}
-              placeholder="12 MG Road, Hyderabad"
+              placeholder="123 MG Road, Bengaluru"
               value={form.address}
               onChange={(e) => updateField('address', e.target.value)}
               className={inputClass('address')}
@@ -500,6 +504,18 @@ export function SignupPage() {
             {submitting ? 'Creating Account…' : 'Create Account & Send Email OTP'}
           </button>
 
+          <button
+            type="button"
+            onClick={() => {
+              enterDemoMode()
+              showToast('Entered UI Demo Mode (no backend required).', 'info')
+              navigate('/dashboard')
+            }}
+            className="w-full rounded-lg border border-[#17243A]/20 bg-[#F6F7F9] px-5 py-2.5 text-xs font-bold text-[#17243A] transition-colors hover:border-[#17243A] hover:bg-white"
+          >
+            Skip Backend & Preview Full Portal (UI Demo Mode)
+          </button>
+
           <p className="pt-1 text-center text-sm text-[#526074]">
             Already have an account?{' '}
             <Link
@@ -512,7 +528,6 @@ export function SignupPage() {
         </form>
       ) : (
         <form onSubmit={handleVerify} noValidate className="space-y-5">
-          {/* Generated User ID highlight card */}
           {registration && (
             <div className="rounded-xl border border-[#17243A]/15 bg-[#17243A] p-4 text-white">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -531,8 +546,10 @@ export function SignupPage() {
                   </span>
                 </div>
               </div>
-              <p className="mt-2 text-xs text-slate-300">
-                Verification OTP sent to <strong className="text-white">{registration.email}</strong>.
+              <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-slate-300">
+                <MailCheck className="h-3.5 w-3.5 text-[#4ADE80]" />
+                Email OTP sent to{' '}
+                <strong className="text-white">{registration.email}</strong>
               </p>
             </div>
           )}
@@ -540,25 +557,26 @@ export function SignupPage() {
           <div>
             <label
               htmlFor="verify-email-otp"
-              className="mb-1 block text-xs font-bold tracking-[0.04em] text-[#17243A] uppercase"
+              className="mb-1.5 block text-xs font-bold tracking-[0.04em] text-[#17243A] uppercase"
             >
-              Email OTP (6 digits)
+              6-Digit Email OTP
             </label>
             <input
               id="verify-email-otp"
               type="text"
               inputMode="numeric"
+              autoComplete="one-time-code"
               maxLength={6}
-              placeholder="654321"
+              placeholder="333444"
               value={emailOtp}
               onChange={(e) => {
                 setEmailOtp(e.target.value.replace(/\D/g, ''))
-                setErrors((prev) => ({ ...prev, emailOtp: '' }))
+                if (errors.emailOtp) setErrors({})
               }}
-              className={`${inputClass('emailOtp')} tabular-nums tracking-[0.28em] font-bold`}
+              className={`${inputClass('emailOtp')} tabular-nums text-center text-lg font-extrabold tracking-[0.35em]`}
             />
             {errors.emailOtp && (
-              <p className="mt-1 flex items-center gap-1 text-xs text-[#B42318]">
+              <p className="mt-1.5 flex items-center gap-1 text-xs text-[#B42318]">
                 <AlertCircle className="h-3.5 w-3.5 shrink-0" />
                 {errors.emailOtp}
               </p>
@@ -568,7 +586,7 @@ export function SignupPage() {
           <div className="flex items-start gap-2 rounded-xl border border-[#F36F21]/25 bg-[#FFF4EC] px-3.5 py-2.5 text-xs text-[#202B3C]">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#F36F21]" aria-hidden="true" />
             <span>
-              In local development, check the Spring Boot backend console for{' '}
+              In local dev without SMTP, check backend logs for{' '}
               <code className="font-mono font-semibold">[DEV EMAIL]</code>.
             </span>
           </div>
@@ -583,13 +601,8 @@ export function SignupPage() {
             ) : (
               <ShieldCheck className="h-4 w-4" aria-hidden="true" />
             )}
-            {submitting ? 'Verifying…' : 'Verify & Activate Account'}
+            {submitting ? 'Verifying…' : 'Verify Email & Activate Account'}
           </button>
-
-          <p className="text-center text-xs text-[#526074]">
-            If an OTP is incorrect, double-check and re-enter both fields before
-            retrying.
-          </p>
         </form>
       )}
     </AuthLayout>

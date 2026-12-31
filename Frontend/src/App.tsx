@@ -2,6 +2,10 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { ProtectedRoute } from './components/ProtectedRoute.tsx'
 import { ToastProvider } from './components/ToastContext.tsx'
 import { AuthProvider } from './context/AuthContext.tsx'
+import { BankingProvider } from './context/BankingContext.tsx'
+import { ActivatePinPage } from './pages/ActivatePinPage.tsx'
+import { ApplyCardPage } from './pages/ApplyCardPage.tsx'
+import { AuditLogPage } from './pages/AuditLogPage.tsx'
 import { DashboardPage } from './pages/DashboardPage.tsx'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage.tsx'
 import { LandingPage } from './pages/LandingPage.tsx'
@@ -12,23 +16,49 @@ export default function App() {
   return (
     <ToastProvider>
       <AuthProvider>
-        <BrowserRouter>
-          <Routes>
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/signup" element={<SignupPage />} />
-            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-            <Route
-              path="/dashboard"
-              element={
-                <ProtectedRoute>
-                  <DashboardPage />
-                </ProtectedRoute>
-              }
-            />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </BrowserRouter>
+        <BankingProvider>
+          <BrowserRouter>
+            <Routes>
+              <Route path="/" element={<LandingPage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/signup" element={<SignupPage />} />
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+              <Route
+                path="/dashboard"
+                element={
+                  <ProtectedRoute>
+                    <DashboardPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/apply"
+                element={
+                  <ProtectedRoute>
+                    <ApplyCardPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/activate-pin"
+                element={
+                  <ProtectedRoute>
+                    <ActivatePinPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/audit-log"
+                element={
+                  <ProtectedRoute>
+                    <AuditLogPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </BrowserRouter>
+        </BankingProvider>
       </AuthProvider>
     </ToastProvider>
   )

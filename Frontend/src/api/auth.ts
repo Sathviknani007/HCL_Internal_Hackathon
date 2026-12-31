@@ -66,6 +66,7 @@ export interface RegisterRequest {
   password: string
 }
 
+/* Matches Auth-Branch API_DOCUMENTATION.md (email OTP only) */
 export interface RegisterResponse {
   userId: string
   email: string
@@ -157,7 +158,7 @@ async function request<T>(
       buildFallbackError(
         0,
         'Network Error',
-        `Unable to reach the server at ${BASE_URL}. Please ensure the backend is running.`,
+        `Unable to reach the server at ${BASE_URL}. You can use UI Demo Mode on the Login page to preview all flows.`,
         path,
       ),
     )
@@ -247,10 +248,7 @@ export const authApi = {
   register: (body: RegisterRequest) =>
     request<RegisterResponse>(`${AUTH}/register`, { body }),
 
-  verifyRegistration: async (body: {
-    userId: string
-    emailOtp: string
-  }) => {
+  verifyRegistration: async (body: { userId: string; emailOtp: string }) => {
     const data = await request<AuthResponse>(`${AUTH}/register/verify`, {
       body: { ...body, userId: body.userId.trim().toUpperCase() },
     })
@@ -260,7 +258,10 @@ export const authApi = {
 
   login: async (body: { userId: string; password: string }) => {
     const data = await request<AuthResponse>(`${AUTH}/login`, {
-      body: { userId: body.userId.trim().toUpperCase(), password: body.password },
+      body: {
+        userId: body.userId.trim().toUpperCase(),
+        password: body.password,
+      },
     })
     setTokens(data)
     return data
@@ -270,7 +271,7 @@ export const authApi = {
     mobileNumber: string
     email: string
   }): Promise<ForgotPasswordResponse> => {
-    /* Intentionally pick only non-sensitive fields; never rely on resetToken from response */
+    /* Intentionally pick only non-sensitive fields; do not depend on resetToken */
     const data = await request<ForgotPasswordResponse>(
       `${AUTH}/forgot-password`,
       { body },
@@ -301,14 +302,25 @@ export const authApi = {
 
   me: () => request<UserResponse>(`${AUTH}/me`, { method: 'GET', auth: true }),
 
-  health: () =>
-    request<HealthResponse>('/api/v1/health', { method: 'GET' }),
+  health: () => request<HealthResponse>('/api/v1/health', { method: 'GET' }),
 }
 
 export function maskSensitiveValue(value: string, visibleEnd = 4): string {
   if (!value) return ''
   if (value.length <= visibleEnd) return value
   return `${'•'.repeat(value.length - visibleEnd)}${value.slice(-visibleEnd)}`
+}
+
+export function formatCardNumber(raw: string): string {
+  const digits = raw.replace(/\D/g, '')
+  return digits.replace(/(\d{4})(?=\d)/g, '$1 ')
+}
+
+export function maskCardNumber(raw: string): string {
+  const digits = raw.replace(/\D/g, '')
+  if (digits.length < 4) return digits
+  const last4 = digits.slice(-4)
+  return `4532  ••••  ••••  ${last4}`
 }
 
 export function getApiBaseUrl(): string {

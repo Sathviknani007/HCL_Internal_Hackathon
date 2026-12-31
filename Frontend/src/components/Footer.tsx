@@ -1,170 +1,120 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Mail, MapPin, Phone, X } from 'lucide-react'
-import { CREDIT_CARD_TIERS, NAV_LINKS } from '../data/landingData.ts'
-import { BrandLogo } from './BrandLogo.tsx'
+import { ArrowUp, X } from 'lucide-react'
+import { NAV_LINKS } from '../data/landingData.ts'
 
 type LegalDoc = 'privacy' | 'terms' | null
 
 export function Footer() {
   const [legalModal, setLegalModal] = useState<LegalDoc>(null)
 
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
   return (
-    <footer className="bg-[#101A2B] text-slate-300">
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
-        <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <BrandLogo variant="dark" showTagline size="sm" />
-            <p className="mt-3 max-w-xs text-xs leading-relaxed text-slate-400">
-              A digital credit card application experience designed for clarity,
-              structure, and simple navigation.
-            </p>
-          </div>
+    <footer className="relative overflow-hidden bg-[#0B1422] pt-10 pb-8 text-white">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        {/* Thin 5-link horizontal anchor strip + scroll-top button (like reference footer) */}
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/15 pb-6">
+          <nav
+            className="flex flex-wrap items-center gap-x-7 gap-y-2 text-xs font-medium tracking-[0.06em] text-white/65 uppercase"
+            aria-label="Footer navigation"
+          >
+            {NAV_LINKS.map((link) => (
+              <a
+                key={link.href}
+                href={link.href}
+                className="bz-nav-link hover:text-white"
+              >
+                {link.label}
+              </a>
+            ))}
+            <Link to="/login" className="bz-nav-link hover:text-white">
+              Log in
+            </Link>
+            <Link to="/signup" className="bz-nav-link text-[#E8631A]">
+              Apply
+            </Link>
+          </nav>
 
-          <div>
-            <h3 className="text-xs font-bold tracking-[0.1em] text-white uppercase">
-              Navigation
-            </h3>
-            <ul className="mt-3 space-y-2 text-xs">
-              {NAV_LINKS.map((link) => (
-                <li key={link.href}>
-                  <a
-                    href={link.href}
-                    className="transition-colors hover:text-[#F36F21]"
-                  >
-                    {link.label}
-                  </a>
-                </li>
-              ))}
-              <li>
-                <Link
-                  to="/login"
-                  className="transition-colors hover:text-[#F36F21]"
-                >
-                  Login
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/signup"
-                  className="transition-colors hover:text-[#F36F21]"
-                >
-                  Get Started
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            <h3 className="text-xs font-bold tracking-[0.1em] text-white uppercase">
-              Credit Cards
-            </h3>
-            <ul className="mt-3 space-y-2 text-xs">
-              {CREDIT_CARD_TIERS.map((card) => (
-                <li key={card.id}>
-                  <a
-                    href="#credit-cards"
-                    className="flex items-center justify-between gap-2 transition-colors hover:text-[#F36F21]"
-                  >
-                    <span>{card.displayLabel}</span>
-                    <span className="tabular-nums text-slate-400">
-                      {card.creditLimit}
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div>
-            <h3 className="text-xs font-bold tracking-[0.1em] text-white uppercase">
-              Contact (Placeholder)
-            </h3>
-            <ul className="mt-3 space-y-2.5 text-xs text-slate-400">
-              <li className="flex items-center gap-2">
-                <Mail className="h-3.5 w-3.5 shrink-0 text-[#F36F21]" aria-hidden="true" />
-                <span>support@bankzenith.example</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <Phone className="h-3.5 w-3.5 shrink-0 text-[#F36F21]" aria-hidden="true" />
-                <span>+1 (800) 000-0000 (Demo)</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#F36F21]" aria-hidden="true" />
-                <span>HCLTech Hackathon Demo Campus</span>
-              </li>
-            </ul>
-          </div>
+          <button
+            type="button"
+            onClick={scrollToTop}
+            aria-label="Back to top"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/20 text-white/80 transition-colors hover:border-[#E8631A] hover:bg-[#E8631A] hover:text-white"
+          >
+            <ArrowUp className="h-4 w-4" />
+          </button>
         </div>
 
-        <div className="mt-8 border-t border-white/10 pt-6">
-          <p className="rounded-lg border border-white/10 bg-white/5 px-4 py-2.5 text-center text-[11.5px] leading-relaxed text-slate-300">
+        {/* Oversized editorial display wordmark (like reference footer) */}
+        <div className="my-10 overflow-hidden select-none sm:my-14">
+          <p className="text-[clamp(2.8rem,12.5vw,9.6rem)] leading-[0.84] font-extrabold tracking-[-0.055em] text-white uppercase">
+            BANK
+            <br />
+            <span className="text-[#E8631A]">ZENITH</span>
+          </p>
+        </div>
+
+        <div className="flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-5 text-[11px] text-white/50 sm:flex-row sm:items-center">
+          <p>
             Bank Zenith is a fictional banking application developed for
             educational and hackathon demonstration purposes. It is not
             affiliated with any actual financial institution.
           </p>
-
-          <div className="mt-4 flex flex-col items-center justify-between gap-3 text-[11.5px] text-slate-400 sm:flex-row">
-            <p>&copy; {new Date().getFullYear()} Bank Zenith. Demo project.</p>
-            <div className="flex items-center gap-5">
-              <button
-                type="button"
-                onClick={() => setLegalModal('privacy')}
-                className="transition-colors hover:text-white"
-              >
-                Privacy Policy
-              </button>
-              <button
-                type="button"
-                onClick={() => setLegalModal('terms')}
-                className="transition-colors hover:text-white"
-              >
-                Terms and Conditions
-              </button>
-            </div>
+          <div className="flex shrink-0 items-center gap-5">
+            <button
+              type="button"
+              onClick={() => setLegalModal('privacy')}
+              className="transition-colors hover:text-white"
+            >
+              Privacy
+            </button>
+            <button
+              type="button"
+              onClick={() => setLegalModal('terms')}
+              className="transition-colors hover:text-white"
+            >
+              Terms
+            </button>
           </div>
         </div>
       </div>
 
       {legalModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs"
           role="dialog"
           aria-modal="true"
-          aria-labelledby="legal-modal-title"
           onClick={() => setLegalModal(null)}
         >
           <div
-            className="relative w-full max-w-md rounded-2xl border border-[#E3E8EF] bg-white p-6 text-[#202B3C] shadow-2xl"
+            className="relative w-full max-w-md rounded-xl bg-white p-6 text-[#1C2635] shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               type="button"
               onClick={() => setLegalModal(null)}
-              className="absolute top-4 right-4 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E3E8EF] text-[#526074] hover:bg-[#F6F7F9]"
+              className="absolute top-4 right-4 rounded-md p-1 text-[#525F72] hover:bg-[#F7F7F5]"
               aria-label="Close legal notice"
             >
               <X className="h-4 w-4" />
             </button>
-
-            <h3
-              id="legal-modal-title"
-              className="text-lg font-extrabold text-[#17243A]"
-            >
+            <h3 className="text-lg font-bold text-[#0F1B2D]">
               {legalModal === 'privacy'
                 ? 'Privacy Policy'
                 : 'Terms and Conditions'}
             </h3>
-            <p className="mt-2.5 text-sm leading-relaxed text-[#526074]">
+            <p className="mt-2.5 text-sm leading-relaxed text-[#525F72]">
               Bank Zenith is a fictional banking application developed for
               educational and hackathon demonstration purposes. No real banking
-              services, credit underwriting, or financial transactions are
-              performed through this interface.
+              services or financial transactions are performed.
             </p>
             <button
               type="button"
               onClick={() => setLegalModal(null)}
-              className="mt-5 w-full rounded-lg bg-[#17243A] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#223452]"
+              className="mt-5 w-full rounded-md bg-[#0F1B2D] py-2.5 text-sm font-semibold text-white hover:bg-[#1C2C44]"
             >
               Close
             </button>

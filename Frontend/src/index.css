@@ -1,35 +1,36 @@
 @import "tailwindcss";
 
 @theme {
-  --color-zenith-orange: #f36f21;
-  --color-zenith-orange-dark: #d95e16;
-  --color-zenith-orange-soft: #fff4ec;
-  --color-zenith-navy: #17243a;
-  --color-zenith-navy-deep: #101a2b;
-  --color-zenith-navy-light: #223452;
-  --color-zenith-bg: #f6f7f9;
-  --color-zenith-text: #202b3c;
-  --color-zenith-muted: #526074;
-  --color-zenith-border: #e3e8ef;
+  --color-zenith-orange: #e8631a;
+  --color-zenith-orange-dark: #c95212;
+  --color-zenith-orange-soft: #fdf2eb;
+  --color-zenith-navy: #0f1b2d;
+  --color-zenith-navy-deep: #0b1422;
+  --color-zenith-navy-light: #1c2c44;
+  --color-zenith-bg: #f7f7f5;
+  --color-zenith-text: #1c2635;
+  --color-zenith-muted: #525f72;
+  --color-zenith-border: #e5e7eb;
 
   --font-display: "Manrope", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-sans: "Manrope", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 
-  --shadow-card: 0 1px 3px rgba(23, 36, 58, 0.04), 0 8px 20px -8px rgba(23, 36, 58, 0.08);
-  --shadow-card-hover: 0 6px 16px rgba(23, 36, 58, 0.07), 0 18px 32px -12px rgba(23, 36, 58, 0.14);
+  --shadow-card: 0 1px 2px rgba(15, 27, 45, 0.04);
+  --shadow-card-hover: 0 12px 32px -12px rgba(15, 27, 45, 0.18);
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
     color: var(--color-zenith-text);
-    background-color: #ffffff;
+    background-color: #0f1b2d;
     scroll-padding-top: 72px;
     overflow-x: clip;
   }
 
   body {
     overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
   }
 
   h1,
@@ -37,7 +38,7 @@
   h3,
   h4 {
     font-family: var(--font-display);
-    color: var(--color-zenith-navy);
+    letter-spacing: -0.03em;
   }
 }
 
@@ -45,10 +46,35 @@
   font-variant-numeric: tabular-nums;
 }
 
-@keyframes zenith-fade-up {
+/* ============================================================
+   Opposing horizontal display convergence (inspired by reference)
+   ============================================================ */
+@keyframes bz-converge-left {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateX(-84px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes bz-converge-right {
+  from {
+    opacity: 0;
+    transform: translateX(84px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes bz-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(36px);
   }
   to {
     opacity: 1;
@@ -56,18 +82,7 @@
   }
 }
 
-@keyframes zenith-card-enter {
-  from {
-    opacity: 0;
-    transform: translateY(16px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes zenith-panel-in {
+@keyframes bz-panel-in {
   from {
     opacity: 0;
     transform: translateY(10px);
@@ -78,48 +93,148 @@
   }
 }
 
-@keyframes zenith-pop {
-  0% {
-    transform: scale(0.94);
-    opacity: 0.6;
-  }
+/* Slow focal card levitation (~14s ease-in-out loop) */
+@keyframes bz-levitate {
+  0%,
   100% {
-    transform: scale(1);
-    opacity: 1;
+    transform: translateY(0);
   }
+  50% {
+    transform: translateY(-18px);
+  }
+}
+
+/* Slow diagonal ambient drift */
+@keyframes bz-drift-diag {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate(-12px, -22px) rotate(-2deg);
+  }
+}
+
+/* Roaming blurred radial ambient glow (14s–18s ease-in-out) */
+@keyframes bz-glow-roam {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1) rotate(0deg);
+    opacity: 0.42;
+  }
+  33% {
+    transform: translate(70px, -45px) scale(1.08) rotate(-4deg);
+    opacity: 0.28;
+  }
+  66% {
+    transform: translate(-60px, 35px) scale(0.95) rotate(3deg);
+    opacity: 0.38;
+  }
+}
+
+/* Subtle hero orange pulse (10s cycle) */
+@keyframes bz-glow-pulse {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1) rotate(0deg);
+    opacity: 0.36;
+  }
+  50% {
+    transform: translate(36px, -18px) scale(0.93) rotate(-5deg);
+    opacity: 0.22;
+  }
+}
+
+/* Subtle crosshair micro-bob */
+@keyframes bz-micro-bob {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+    opacity: 0.5;
+  }
+  50% {
+    transform: translate(4px, -7px) rotate(12deg);
+    opacity: 0.9;
+  }
+}
+
+.animate-converge-left {
+  animation: bz-converge-left 1.15s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-converge-right {
+  animation: bz-converge-right 1.15s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
 }
 
 .animate-fade-up {
-  animation: zenith-fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: bz-fade-up 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-fade-up-delay-1 {
-  animation: zenith-fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+  animation: bz-fade-up 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
 }
 
 .animate-fade-up-delay-2 {
-  animation: zenith-fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
+  animation: bz-fade-up 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.28s both;
 }
 
-.animate-card-enter {
-  animation: zenith-card-enter 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+.animate-levitate {
+  animation: bz-levitate 12s ease-in-out infinite;
+}
+
+.animate-drift-diag {
+  animation: bz-drift-diag 16s ease-in-out infinite;
+}
+
+.animate-glow-roam {
+  animation: bz-glow-roam 18s ease-in-out infinite;
+}
+
+.animate-glow-pulse {
+  animation: bz-glow-pulse 10s ease-in-out infinite;
+}
+
+.animate-micro-bob {
+  animation: bz-micro-bob 4.5s ease-in-out infinite;
 }
 
 .animate-panel-in {
-  animation: zenith-panel-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: bz-panel-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-pop {
-  animation: zenith-pop 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: bz-panel-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Lightweight scroll-triggered reveal */
+/* Scroll-triggered opposing slide convergence for chapter headlines */
+.converge-left {
+  opacity: 0;
+  transform: translateX(-72px);
+  transition:
+    opacity 1.1s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.converge-right {
+  opacity: 0;
+  transform: translateX(72px);
+  transition:
+    opacity 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.12s,
+    transform 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.12s;
+}
+
+.scroll-reveal[data-visible="true"] .converge-left,
+.scroll-reveal[data-visible="true"] .converge-right {
+  opacity: 1;
+  transform: translateX(0);
+}
+
 .scroll-reveal {
   opacity: 0;
-  transform: translateY(16px);
+  transform: translateY(20px);
   transition:
-    opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .scroll-reveal[data-visible="true"] {
@@ -128,29 +243,47 @@
 }
 
 .scroll-reveal[data-visible="true"] .stagger-item {
-  animation: zenith-panel-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: bz-fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .scroll-reveal[data-visible="true"] .stagger-item:nth-child(2) {
-  animation-delay: 70ms;
+  animation-delay: 80ms;
 }
 
 .scroll-reveal[data-visible="true"] .stagger-item:nth-child(3) {
-  animation-delay: 140ms;
+  animation-delay: 160ms;
 }
 
 .scroll-reveal[data-visible="true"] .stagger-item:nth-child(4) {
-  animation-delay: 210ms;
+  animation-delay: 240ms;
 }
 
-.hero-subtle-grid {
-  background-image:
-    linear-gradient(to right, rgba(23, 36, 58, 0.032) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(23, 36, 58, 0.032) 1px, transparent 1px);
-  background-size: 40px 40px;
+/* Refined banking nav link echo hover (inspired by reference glitch snap, calm & crisp) */
+.bz-nav-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
 }
 
-/* Smooth accordion transition */
+.bz-nav-link::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -4px;
+  left: 0;
+  height: 1.5px;
+  background-color: #e8631a;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bz-nav-link:hover::after,
+.bz-nav-link[data-active="true"]::after {
+  transform: scaleX(1);
+}
+
+/* Smooth accordion */
 .accordion-content {
   display: grid;
   grid-template-rows: 0fr;
@@ -165,9 +298,8 @@
   overflow: hidden;
 }
 
-/* Subtle interactive image reveal */
 .media-frame img {
-  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .media-frame:hover img {
@@ -175,24 +307,33 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .animate-converge-left,
+  .animate-converge-right,
   .animate-fade-up,
   .animate-fade-up-delay-1,
   .animate-fade-up-delay-2,
-  .animate-card-enter,
+  .animate-levitate,
+  .animate-drift-diag,
+  .animate-glow-roam,
+  .animate-glow-pulse,
+  .animate-micro-bob,
   .animate-panel-in,
   .animate-pop,
   .scroll-reveal[data-visible="true"] .stagger-item {
     animation: none !important;
   }
 
-  .scroll-reveal {
+  .scroll-reveal,
+  .converge-left,
+  .converge-right {
     opacity: 1 !important;
     transform: none !important;
     transition: none !important;
   }
 
   .accordion-content,
-  .media-frame img {
+  .media-frame img,
+  .bz-nav-link::after {
     transition: none !important;
   }
 }

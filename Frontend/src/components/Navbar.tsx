@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { LayoutDashboard, LogOut, Menu, X } from 'lucide-react'
+import { Menu, X } from 'lucide-react'
 import { useAuth } from '../context/AuthContext.tsx'
 import { NAV_LINKS } from '../data/landingData.ts'
 import { BrandLogo } from './BrandLogo.tsx'
@@ -18,14 +18,14 @@ export function Navbar() {
   const handleLogout = async () => {
     setMobileOpen(false)
     await logout()
-    showToast('Logged out successfully.', 'info')
+    showToast('Logged out.', 'info')
     navigate('/', { replace: true })
   }
 
   useEffect(() => {
     const handleScroll = () => {
       const y = window.scrollY
-      setScrolled(y > 8)
+      setScrolled(y > 16)
 
       const maxScroll =
         document.documentElement.scrollHeight - window.innerHeight
@@ -35,9 +35,8 @@ export function Navbar() {
         document.querySelector(link.href),
       ).filter((el): el is HTMLElement => el !== null)
 
-      const marker = y + 110
+      const marker = y + 120
       let current = '#home'
-
       for (const section of sections) {
         if (section.offsetTop <= marker) {
           current = `#${section.id}`
@@ -58,147 +57,123 @@ export function Navbar() {
 
   return (
     <header
-      className={`sticky top-0 z-50 w-full bg-white/95 backdrop-blur-md transition-shadow duration-200 ${
+      className={`sticky top-0 z-50 w-full transition-colors duration-300 ${
         scrolled
-          ? 'border-b border-[#E3E8EF] shadow-[0_6px_18px_-12px_rgba(23,36,58,0.2)]'
-          : 'border-b border-[#E3E8EF]/80'
+          ? 'border-b border-white/10 bg-[#0F1B2D]/92 backdrop-blur-md'
+          : 'border-b border-white/6 bg-[#0F1B2D]/70 backdrop-blur-sm'
       }`}
     >
-      {/* Minimal corporate banking accent hairline */}
-      <div className="h-[3px] w-full bg-[#17243A]" aria-hidden="true">
-        <div className="h-full w-32 bg-[#F36F21]" />
-      </div>
-
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <a
           href="#home"
           onClick={() => handleNavClick('#home')}
-          className="rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F36F21]"
+          className="focus:outline-none"
           aria-label="Bank Zenith Home"
         >
-          <BrandLogo size="sm" />
+          <BrandLogo variant="dark" size="sm" />
         </a>
 
-        {/* Desktop navigation */}
-        <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Primary">
+        <nav className="hidden items-center gap-7 lg:flex" aria-label="Primary">
           {NAV_LINKS.map((item) => {
             const isActive = activeHref === item.href
             return (
               <a
                 key={item.href}
                 href={item.href}
+                data-active={isActive}
                 onClick={() => handleNavClick(item.href)}
-                className={`relative rounded-md px-3 py-1.5 text-[13.5px] font-semibold transition-colors ${
+                className={`bz-nav-link text-[12.5px] font-medium tracking-[0.04em] uppercase transition-colors ${
                   isActive
-                    ? 'text-[#F36F21]'
-                    : 'text-[#202B3C] hover:text-[#F36F21]'
+                    ? 'text-white'
+                    : 'text-white/65 hover:text-white'
                 }`}
               >
                 {item.label}
-                <span
-                  className={`absolute right-3 bottom-0 left-3 h-0.5 rounded-full bg-[#F36F21] transition-opacity ${
-                    isActive ? 'opacity-100' : 'opacity-0'
-                  }`}
-                  aria-hidden="true"
-                />
               </a>
             )
           })}
         </nav>
 
-        {/* Desktop actions */}
-        <div className="hidden items-center gap-2.5 lg:flex">
+        <div className="hidden items-center gap-5 lg:flex">
           {isAuthenticated ? (
             <>
               <Link
                 to="/dashboard"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#17243A] px-4 py-2 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#223452]"
+                className="bz-nav-link text-[12.5px] font-semibold tracking-[0.04em] text-white uppercase"
               >
-                <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
                 Dashboard
               </Link>
               <button
                 type="button"
                 onClick={handleLogout}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#17243A]/20 px-4 py-2 text-[13.5px] font-semibold text-[#17243A] transition-colors hover:border-[#17243A] hover:bg-[#F6F7F9]"
+                className="rounded-md border border-white/25 px-4 py-1.5 text-[12.5px] font-semibold text-white transition-colors hover:border-[#E8631A] hover:text-[#E8631A]"
               >
-                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                Logout
+                Log out
               </button>
             </>
           ) : (
             <>
               <Link
                 to="/login"
-                className="rounded-lg border border-[#17243A]/20 px-4 py-2 text-[13.5px] font-semibold text-[#17243A] transition-colors hover:border-[#17243A] hover:bg-[#F6F7F9]"
+                className="bz-nav-link text-[12.5px] font-semibold tracking-[0.04em] text-white/80 uppercase hover:text-white"
               >
-                Login
+                Log in
               </Link>
               <Link
                 to="/signup"
-                className="rounded-lg bg-[#F36F21] px-4 py-2 text-[13.5px] font-semibold text-white transition-colors hover:bg-[#D95E16]"
+                className="rounded-md bg-[#E8631A] px-4 py-2 text-[12.5px] font-semibold text-white transition-colors hover:bg-[#C95212]"
               >
-                Get Started
+                Open account
               </Link>
             </>
           )}
         </div>
 
-        {/* Mobile hamburger */}
         <button
           type="button"
           onClick={() => setMobileOpen((prev) => !prev)}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E3E8EF] text-[#17243A] hover:bg-[#F6F7F9] lg:hidden"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-md text-white hover:bg-white/10 lg:hidden"
           aria-expanded={mobileOpen}
           aria-controls="mobile-nav-menu"
-          aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
         >
           {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
       </div>
 
-      {/* Mobile menu */}
       {mobileOpen && (
         <div
           id="mobile-nav-menu"
-          className="border-t border-[#E3E8EF] bg-white px-4 pt-2 pb-4 shadow-lg lg:hidden"
+          className="border-t border-white/10 bg-[#0B1422] px-4 py-4 lg:hidden"
         >
-          <nav className="flex flex-col gap-0.5" aria-label="Mobile">
-            {NAV_LINKS.map((item) => {
-              const isActive = activeHref === item.href
-              return (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => handleNavClick(item.href)}
-                  className={`rounded-lg px-3 py-2 text-sm font-semibold ${
-                    isActive
-                      ? 'bg-[#FFF4EC] text-[#F36F21]'
-                      : 'text-[#202B3C] hover:bg-[#F6F7F9]'
-                  }`}
-                >
-                  {item.label}
-                </a>
-              )
-            })}
+          <nav className="divide-y divide-white/10" aria-label="Mobile">
+            {NAV_LINKS.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                onClick={() => handleNavClick(item.href)}
+                className="block py-3 text-sm font-medium text-white/85"
+              >
+                {item.label}
+              </a>
+            ))}
           </nav>
-
-          <div className="mt-3 flex gap-2 border-t border-[#E3E8EF] pt-3">
+          <div className="mt-4 flex gap-2.5">
             {isAuthenticated ? (
               <>
                 <Link
                   to="/dashboard"
                   onClick={() => setMobileOpen(false)}
-                  className="flex-1 rounded-lg bg-[#17243A] px-3 py-2 text-center text-sm font-semibold text-white"
+                  className="flex-1 rounded-md bg-[#E8631A] py-2.5 text-center text-sm font-semibold text-white"
                 >
                   Dashboard
                 </Link>
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="flex-1 rounded-lg border border-[#17243A]/25 px-3 py-2 text-center text-sm font-semibold text-[#17243A]"
+                  className="flex-1 rounded-md border border-white/25 py-2.5 text-center text-sm font-semibold text-white"
                 >
-                  Logout
+                  Log out
                 </button>
               </>
             ) : (
@@ -206,16 +181,16 @@ export function Navbar() {
                 <Link
                   to="/login"
                   onClick={() => setMobileOpen(false)}
-                  className="flex-1 rounded-lg border border-[#17243A]/25 px-3 py-2 text-center text-sm font-semibold text-[#17243A]"
+                  className="flex-1 rounded-md border border-white/25 py-2.5 text-center text-sm font-semibold text-white"
                 >
-                  Login
+                  Log in
                 </Link>
                 <Link
                   to="/signup"
                   onClick={() => setMobileOpen(false)}
-                  className="flex-1 rounded-lg bg-[#F36F21] px-3 py-2 text-center text-sm font-semibold text-white"
+                  className="flex-1 rounded-md bg-[#E8631A] py-2.5 text-center text-sm font-semibold text-white"
                 >
-                  Get Started
+                  Open account
                 </Link>
               </>
             )}
@@ -223,13 +198,10 @@ export function Navbar() {
         </div>
       )}
 
-      {/* Subtle reading-progress hairline */}
-      <div
-        className="pointer-events-none h-[2px] w-full bg-transparent"
-        aria-hidden="true"
-      >
+      {/* Scroll-progress hairline */}
+      <div className="h-[1.5px] w-full bg-transparent" aria-hidden="true">
         <div
-          className="h-full bg-[#F36F21] transition-[width] duration-75 ease-linear"
+          className="h-full bg-[#E8631A] transition-[width] duration-75 ease-linear"
           style={{ width: `${scrollProgress}%` }}
         />
       </div>
