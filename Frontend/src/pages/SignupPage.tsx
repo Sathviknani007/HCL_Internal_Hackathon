@@ -60,7 +60,6 @@ export function SignupPage() {
     confirmPassword: '',
   })
   const [registration, setRegistration] = useState<RegisterResponse | null>(null)
-  const [mobileOtp, setMobileOtp] = useState('')
   const [emailOtp, setEmailOtp] = useState('')
 
   const [errors, setErrors] = useState<FieldErrors>({})
@@ -139,7 +138,6 @@ export function SignupPage() {
         password: form.password,
       })
       setRegistration(result)
-      setMobileOtp('')
       setEmailOtp('')
       setErrors({})
       countdown.start(result.otpExpiresInMs || 600_000)
@@ -165,9 +163,6 @@ export function SignupPage() {
     setFormError(null)
 
     const next: FieldErrors = {}
-    if (!/^\d{6}$/.test(mobileOtp.trim())) {
-      next.mobileOtp = 'Enter the 6-digit mobile OTP.'
-    }
     if (!/^\d{6}$/.test(emailOtp.trim())) {
       next.emailOtp = 'Enter the 6-digit email OTP.'
     }
@@ -178,7 +173,6 @@ export function SignupPage() {
     try {
       const session = await authApi.verifyRegistration({
         userId: registration.userId,
-        mobileOtp: mobileOtp.trim(),
         emailOtp: emailOtp.trim(),
       })
       setSession(session)
@@ -208,11 +202,11 @@ export function SignupPage() {
       title={step === 'form' ? 'Open an Account' : 'Verify Your Account'}
       subtitle={
         step === 'form'
-          ? 'Register to receive your unique BZ User ID and verify via mobile & email OTP.'
-          : 'Enter both 6-digit OTPs sent to your registered mobile and email.'
+          ? 'Register to receive your unique BZ User ID and verify via email OTP.'
+          : 'Enter the 6-digit OTP sent to your registered email.'
       }
       panelHeading="Start your digital credit card journey."
-      panelDescription="Your Bank Zenith account is protected with two-channel OTP verification and a server-generated User ID in the BZXXXXXX format."
+      panelDescription="Your Bank Zenith account is protected with email OTP verification and a server-generated User ID in the BZXXXXXX format."
     >
       {/* 2-step indicator */}
       <div className="mb-5 flex items-center gap-2 text-xs font-bold">
@@ -233,7 +227,7 @@ export function SignupPage() {
               : 'bg-[#F6F7F9] text-[#526074]'
           }`}
         >
-          2. Verify OTPs
+          2. Verify Email OTP
         </span>
       </div>
 
@@ -503,7 +497,7 @@ export function SignupPage() {
             {submitting && (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
             )}
-            {submitting ? 'Creating Account…' : 'Create Account & Send OTPs'}
+            {submitting ? 'Creating Account…' : 'Create Account & Send Email OTP'}
           </button>
 
           <p className="pt-1 text-center text-sm text-[#526074]">
@@ -538,75 +532,43 @@ export function SignupPage() {
                 </div>
               </div>
               <p className="mt-2 text-xs text-slate-300">
-                OTPs sent to <strong className="text-white">{registration.mobileNumber}</strong>{' '}
-                and <strong className="text-white">{registration.email}</strong>.
+                Verification OTP sent to <strong className="text-white">{registration.email}</strong>.
               </p>
             </div>
           )}
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label
-                htmlFor="verify-mobile-otp"
-                className="mb-1 block text-xs font-bold tracking-[0.04em] text-[#17243A] uppercase"
-              >
-                Mobile OTP (6 digits)
-              </label>
-              <input
-                id="verify-mobile-otp"
-                type="text"
-                inputMode="numeric"
-                maxLength={6}
-                placeholder="123456"
-                value={mobileOtp}
-                onChange={(e) => {
-                  setMobileOtp(e.target.value.replace(/\D/g, ''))
-                  setErrors((prev) => ({ ...prev, mobileOtp: '' }))
-                }}
-                className={`${inputClass('mobileOtp')} tabular-nums tracking-[0.28em] font-bold`}
-              />
-              {errors.mobileOtp && (
-                <p className="mt-1 flex items-center gap-1 text-xs text-[#B42318]">
-                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                  {errors.mobileOtp}
-                </p>
-              )}
-            </div>
-
-            <div>
-              <label
-                htmlFor="verify-email-otp"
-                className="mb-1 block text-xs font-bold tracking-[0.04em] text-[#17243A] uppercase"
-              >
-                Email OTP (6 digits)
-              </label>
-              <input
-                id="verify-email-otp"
-                type="text"
-                inputMode="numeric"
-                maxLength={6}
-                placeholder="654321"
-                value={emailOtp}
-                onChange={(e) => {
-                  setEmailOtp(e.target.value.replace(/\D/g, ''))
-                  setErrors((prev) => ({ ...prev, emailOtp: '' }))
-                }}
-                className={`${inputClass('emailOtp')} tabular-nums tracking-[0.28em] font-bold`}
-              />
-              {errors.emailOtp && (
-                <p className="mt-1 flex items-center gap-1 text-xs text-[#B42318]">
-                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                  {errors.emailOtp}
-                </p>
-              )}
-            </div>
+          <div>
+            <label
+              htmlFor="verify-email-otp"
+              className="mb-1 block text-xs font-bold tracking-[0.04em] text-[#17243A] uppercase"
+            >
+              Email OTP (6 digits)
+            </label>
+            <input
+              id="verify-email-otp"
+              type="text"
+              inputMode="numeric"
+              maxLength={6}
+              placeholder="654321"
+              value={emailOtp}
+              onChange={(e) => {
+                setEmailOtp(e.target.value.replace(/\D/g, ''))
+                setErrors((prev) => ({ ...prev, emailOtp: '' }))
+              }}
+              className={`${inputClass('emailOtp')} tabular-nums tracking-[0.28em] font-bold`}
+            />
+            {errors.emailOtp && (
+              <p className="mt-1 flex items-center gap-1 text-xs text-[#B42318]">
+                <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                {errors.emailOtp}
+              </p>
+            )}
           </div>
 
           <div className="flex items-start gap-2 rounded-xl border border-[#F36F21]/25 bg-[#FFF4EC] px-3.5 py-2.5 text-xs text-[#202B3C]">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#F36F21]" aria-hidden="true" />
             <span>
               In local development, check the Spring Boot backend console for{' '}
-              <code className="font-mono font-semibold">[DEV SMS OTP]</code> and{' '}
               <code className="font-mono font-semibold">[DEV EMAIL]</code>.
             </span>
           </div>

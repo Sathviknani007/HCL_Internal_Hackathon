@@ -69,15 +69,7 @@ export interface RegisterRequest {
 export interface RegisterResponse {
   userId: string
   email: string
-  mobileNumber: string
   otpExpiresInMs: number
-}
-
-export interface LoginChallengeResponse {
-  userId: string
-  mobileNumber: string
-  loginChallengeToken: string
-  expiresInMs: number
 }
 
 export interface ForgotPasswordResponse {
@@ -257,7 +249,6 @@ export const authApi = {
 
   verifyRegistration: async (body: {
     userId: string
-    mobileOtp: string
     emailOtp: string
   }) => {
     const data = await request<AuthResponse>(`${AUTH}/register/verify`, {
@@ -267,17 +258,9 @@ export const authApi = {
     return data
   },
 
-  login: (body: { userId: string; password: string }) =>
-    request<LoginChallengeResponse>(`${AUTH}/login`, {
+  login: async (body: { userId: string; password: string }) => {
+    const data = await request<AuthResponse>(`${AUTH}/login`, {
       body: { userId: body.userId.trim().toUpperCase(), password: body.password },
-    }),
-
-  verifyLoginOtp: async (body: {
-    loginChallengeToken: string
-    otp: string
-  }) => {
-    const data = await request<AuthResponse>(`${AUTH}/login/verify-otp`, {
-      body,
     })
     setTokens(data)
     return data
